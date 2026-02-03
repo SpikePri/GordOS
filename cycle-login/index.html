@@ -50,9 +50,13 @@
       <div class="chat-help" title="Press ] to toggle, or drag to move">?</div>
       <button type="button" id="chatCloseBtn" class="chat-close">✕</button>
     </div>
+    <div id="chatUsernameBox" class="chat-username-box">
+      <input type="text" id="chatUsernameInput" placeholder="Enter username to chat" class="chat-username-input" />
+      <button type="button" id="chatUsernameBtn" class="chat-username-btn">Enter</button>
+    </div>
     <div class="chat-users" id="chatUsersList"></div>
     <div class="chat-messages" id="chatMessages"></div>
-    <div class="chat-input-box">
+    <div id="chatMessageBox" class="chat-input-box" style="display: none;">
       <input type="text" id="chatInput" placeholder="Say something... (Enter to send)" />
       <button type="button" id="chatSendBtn" class="chat-send">Send</button>
     </div>
@@ -254,6 +258,10 @@
   <script>
     (function() {
       const chatWindow = document.getElementById('chatWindow');
+      const chatUsernameBox = document.getElementById('chatUsernameBox');
+      const chatUsernameInput = document.getElementById('chatUsernameInput');
+      const chatUsernameBtn = document.getElementById('chatUsernameBtn');
+      const chatMessageBox = document.getElementById('chatMessageBox');
       const chatInput = document.getElementById('chatInput');
       const chatSendBtn = document.getElementById('chatSendBtn');
       const chatCloseBtn = document.getElementById('chatCloseBtn');
@@ -262,6 +270,30 @@
       let currentUsername = null;
       let dragOffsetX = 0, dragOffsetY = 0;
       let lastMessageId = 0;
+
+      // Set username when entering chat
+      function setUsername() {
+        const username = chatUsernameInput.value.trim();
+        if (!username) {
+          alert('Please enter a username');
+          return;
+        }
+        currentUsername = username;
+        chatUsernameBox.style.display = 'none';
+        chatMessageBox.style.display = 'flex';
+        chatInput.focus();
+        updatePresenceAsync(currentUsername);
+        loadChatMessages();
+        loadChatUsers();
+      }
+
+      chatUsernameBtn.addEventListener('click', setUsername);
+      chatUsernameInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          setUsername();
+        }
+      });
 
       // Toggle chat with ] key
       document.addEventListener('keydown', function(e) {
@@ -289,6 +321,7 @@
         sendChatMessageAsync(currentUsername, msg).then(() => {
           chatInput.value = '';
           loadChatMessages();
+          updatePresenceAsync(currentUsername);
         });
       }
 
@@ -372,6 +405,8 @@
       // Expose for external use
       window.initChat = function(username) {
         currentUsername = username;
+        chatUsernameBox.style.display = 'none';
+        chatMessageBox.style.display = 'flex';
       };
     })();
   </script>
