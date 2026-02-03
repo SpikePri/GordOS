@@ -59,13 +59,14 @@
       }
 
       async function init() {
-        // Load message of the day
+        // Load message of the day from cloud or local
         try {
-          const motdRaw = localStorage.getItem('cycle_login_motd');
-          if (motdRaw) {
+          const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
+          const motd = api ? await getMOTDAsync() : (localStorage.getItem('cycle_login_motd') || '');
+          if (motd) {
             const motdBox = document.getElementById('motdBox');
             const motdText = document.getElementById('motdText');
-            motdText.textContent = motdRaw;
+            motdText.textContent = motd;
             motdBox.style.display = 'block';
           }
         } catch (e) {}

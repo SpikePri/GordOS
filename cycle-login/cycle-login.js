@@ -658,3 +658,54 @@ async function apiDevAuth(pin) {
   }
   return false;
 }
+/** Get MOTD from cloud or local storage */
+async function getMOTDAsync() {
+  if (useSupabase()) {
+    try {
+      const res = await supabaseFetch('GET', '/rest/v1/cycle_motd?key=eq.motd&select=message');
+      const rows = Array.isArray(res) ? res : [];
+      return rows[0] && rows[0].message ? rows[0].message : '';
+    } catch (_) {
+      return localStorage.getItem('cycle_login_motd') || '';
+    }
+  }
+  if (getApiUrl()) {
+    try {
+      const data = await apiRequest('GET', '/api/motd', null, false);
+      return data && data.message ? data.message : '';
+    } catch (_) {
+      return localStorage.getItem('cycle_login_motd') || '';
+    }
+  }
+  return localStorage.getItem('cycle_login_motd') || '';
+}
+
+/** Set MOTD to cloud or local storage */
+async function setMOTDAsync(message) {
+  if (useSupabase()) {
+    try {
+      const ts = Date.now();
+      const existing = await supabaseFetch('GET', '/rest/v1/cycle_motd?key=eq.motd&select=key');
+      if (existing && existing.length > 0) {
+        await supabaseFetch('PATCH', '/rest/v1/cycle_motd?key=eq.motd', { message: message, updated_at: ts });
+      } else {
+        await supabaseFetch('POST', '/rest/v1/cycle_motd', { key: 'motd', message: message, updated_at: ts });
+      }
+      return true;
+    } catch (_) {
+      localStorage.setItem('cycle_login_motd', message);
+      return false;
+    }
+  }
+  if (getApiUrl()) {
+    try {
+      await apiRequest('POST', '/api/motd', { message }, true);
+      return true;
+    } catch (_) {
+      localStorage.setItem('cycle_login_motd', message);
+      return false;
+    }
+  }
+  localStorage.setItem('cycle_login_motd', message);
+  return true;
+}

@@ -26,15 +26,26 @@ create table if not exists public.cycle_state (
   value jsonb not null default '0'
 );
 
--- Seed visit count so it exists
+create table if not exists public.cycle_motd (
+  key text primary key default 'motd',
+  message text not null default '',
+  updated_at bigint not null default (extract(epoch from now()) * 1000)::bigint
+);
+
+-- Seed visit count and MOTD so they exist
 insert into public.cycle_state (key, value)
 values ('visit_count', '0')
+on conflict (key) do nothing;
+
+insert into public.cycle_motd (key, message)
+values ('motd', '')
 on conflict (key) do nothing;
 
 -- Allow anonymous read/write (your app uses the anon key from config.js)
 alter table public.cycle_users enable row level security;
 alter table public.cycle_visits enable row level security;
 alter table public.cycle_state enable row level security;
+alter table public.cycle_motd enable row level security;
 
 create policy "Allow anon all on cycle_users"
   on public.cycle_users for all
@@ -46,4 +57,8 @@ create policy "Allow anon all on cycle_visits"
 
 create policy "Allow anon all on cycle_state"
   on public.cycle_state for all
+  to anon using (true) with check (true);
+
+create policy "Allow anon all on cycle_motd"
+  on public.cycle_motd for all
   to anon using (true) with check (true);

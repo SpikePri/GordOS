@@ -233,12 +233,22 @@
       }
 
       async function initPanel() {
-        // Load current MOTD
-        var currentMOTD = localStorage.getItem('cycle_login_motd') || '';
+        // Load current MOTD from cloud
+        var currentMOTD = '';
+        const useApi = typeof useRemoteStorage === 'function' && useRemoteStorage();
+        if (useApi) {
+          try {
+            currentMOTD = await getMOTDAsync();
+          } catch (e) {
+            currentMOTD = localStorage.getItem('cycle_login_motd') || '';
+          }
+        } else {
+          currentMOTD = localStorage.getItem('cycle_login_motd') || '';
+        }
         document.getElementById('motdInput').value = currentMOTD;
 
         // MOTD save button
-        document.getElementById('saveMOTD').addEventListener('click', function () {
+        document.getElementById('saveMOTD').addEventListener('click', async function () {
           var motd = document.getElementById('motdInput').value.trim();
           var resultEl = document.getElementById('motdResult');
           if (!motd) {
@@ -246,21 +256,47 @@
             resultEl.className = 'error';
             return;
           }
-          localStorage.setItem('cycle_login_motd', motd);
-          resultEl.textContent = 'MOTD saved & broadcasting to all devices! ✓';
+          if (useApi) {
+            try {
+              await setMOTDAsync(motd);
+              resultEl.textContent = 'MOTD saved & broadcasting to all devices! ✓';
+            } catch (e) {
+              resultEl.textContent = 'Error saving MOTD: ' + (e.message || 'Unknown error');
+              resultEl.className = 'error';
+              return;
+            }
+          } else {
+            localStorage.setItem('cycle_login_motd', motd);
+            resultEl.textContent = 'MOTD saved (local only, Supabase not configured)';
+          }
           resultEl.className = '';
           resultEl.style.color = '#7dd3c0';
         });
 
         // MOTD clear button
-        document.getElementById('clearMOTD').addEventListener('click', function () {
+        document.getElementById('clearMOTD').addEventListener('click', async function () {
           if (confirm('Clear the message of the day?')) {
-            localStorage.removeItem('cycle_login_motd');
-            document.getElementById('motdInput').value = '';
-            var resultEl = document.getElementById('motdResult');
-            resultEl.textContent = 'MOTD cleared.';
-            resultEl.className = '';
-            resultEl.style.color = '#7dd3c0';
+            if (useApi) {
+              try {
+                await setMOTDAsync('');
+                document.getElementById('motdInput').value = '';
+                var resultEl = document.getElementById('motdResult');
+                resultEl.textContent = 'MOTD cleared from all devices.';
+                resultEl.className = '';
+                resultEl.style.color = '#7dd3c0';
+              } catch (e) {
+                var resultEl = document.getElementById('motdResult');
+                resultEl.textContent = 'Error clearing MOTD: ' + (e.message || 'Unknown error');
+                resultEl.className = 'error';
+              }
+            } else {
+              localStorage.removeItem('cycle_login_motd');
+              document.getElementById('motdInput').value = '';
+              var resultEl = document.getElementById('motdResult');
+              resultEl.textContent = 'MOTD cleared (local only).';
+              resultEl.className = '';
+              resultEl.style.color = '#7dd3c0';
+            }
           }
         });
 
