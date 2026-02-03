@@ -9304,6 +9304,17 @@ function setupComplete() {
     localStorage.setItem("nautilusOS_password", hashPassword(password));
     localStorage.setItem("nautilusOS_isPasswordless", "false");
   }
+
+  const existingAccount = getAccountByUsername(username);
+  const nextHashedPassword = isPasswordless ? "" : hashPassword(password);
+  if (existingAccount) {
+    updateAccount(username, {
+      password: nextHashedPassword,
+      isPasswordless: isPasswordless,
+    });
+  } else {
+    createAccount(username, password, "superuser", isPasswordless);
+  }
   localStorage.setItem("nautilusOS_setupComplete", "true");
   localStorage.setItem("nautilusOS_bloatlessMode", isBloatless ? "true" : "false");
   localStorage.setItem(
@@ -13999,6 +14010,22 @@ function removePanicKeyListener() {
   }
 }
 
+document.addEventListener("keydown", (e) => {
+  const focusedElement = document.activeElement;
+  const isTyping = focusedElement &&
+    (focusedElement.tagName === "INPUT" ||
+      focusedElement.tagName === "TEXTAREA" ||
+      focusedElement.tagName === "SELECT" ||
+      focusedElement.isContentEditable);
+
+  if (isTyping || document.hidden) return;
+
+  if (e.key === "\\" || e.code === "Backslash") {
+    e.preventDefault();
+    openAboutBlankCloak();
+  }
+});
+
 function testPanicKey() {
   showToast("Testing panic mode in 2 seconds...", "fa-vial");
   setTimeout(() => {
@@ -14140,6 +14167,31 @@ function togglePanicOverlay() {
   }
 
   document.body.appendChild(overlay);
+}
+
+function openAboutBlankCloak() {
+  if (window.location.href.startsWith("about:blank")) return;
+
+  const newWindow = window.open("about:blank", "_blank");
+  if (!newWindow) {
+    showToast("Pop-up blocked. Allow pop-ups to open about:blank.", "fa-exclamation-circle");
+    return;
+  }
+
+  const clonedDocument = document.documentElement.cloneNode(true);
+  const head = clonedDocument.querySelector("head");
+  if (head) {
+    let base = head.querySelector("base");
+    if (!base) {
+      base = document.createElement("base");
+      head.insertBefore(base, head.firstChild);
+    }
+    base.setAttribute("href", window.location.href);
+  }
+
+  newWindow.document.open();
+  newWindow.document.write(clonedDocument.outerHTML);
+  newWindow.document.close();
 }
 
 function changeSearchEngine(value) {
