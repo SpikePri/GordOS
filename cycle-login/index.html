@@ -60,16 +60,25 @@
 
       async function init() {
         // Load message of the day from cloud or local
-        try {
-          const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
-          const motd = api ? await getMOTDAsync() : (localStorage.getItem('cycle_login_motd') || '');
-          if (motd) {
-            const motdBox = document.getElementById('motdBox');
-            const motdText = document.getElementById('motdText');
-            motdText.textContent = motd;
-            motdBox.style.display = 'block';
+        async function loadMOTD() {
+          try {
+            const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
+            const motd = api ? await getMOTDAsync() : (localStorage.getItem('cycle_login_motd') || '');
+            if (motd) {
+              const motdBox = document.getElementById('motdBox');
+              const motdText = document.getElementById('motdText');
+              motdText.textContent = motd;
+              motdBox.style.display = 'block';
+            } else {
+              document.getElementById('motdBox').style.display = 'none';
+            }
+          } catch (e) {
+            console.error('Error loading MOTD:', e);
           }
-        } catch (e) {}
+        }
+        await loadMOTD();
+        // Poll for MOTD updates every 5 seconds
+        setInterval(loadMOTD, 5000);
 
         const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
         if (api) {

@@ -135,6 +135,9 @@ function createUser(username) {
     cycleCodes,
     createdAt: Date.now(),
     licenseExpiresAt: null,
+    suspended: false,
+    suspendedAt: null,
+    suspendReason: null,
   });
   setUsers(users);
   return { ok: true, cycleCodes };
@@ -158,6 +161,18 @@ function setUserLicense(userId, expiresAt) {
   const u = users.find((x) => x.id === userId);
   if (!u) return false;
   u.licenseExpiresAt = expiresAt == null ? null : Number(expiresAt);
+  setUsers(users);
+  return true;
+}
+
+/** Suspend or unsuspend an account */
+function setSuspended(userId, suspended, reason) {
+  const users = getUsers();
+  const u = users.find((x) => x.id === userId);
+  if (!u) return false;
+  u.suspended = suspended;
+  u.suspendedAt = suspended ? Date.now() : null;
+  u.suspendReason = suspended ? reason : null;
   setUsers(users);
   return true;
 }
@@ -219,6 +234,7 @@ function validateLogin(username, pin, currentCycle) {
   if (pin === DEV_PIN) return { ok: true, dev: true };
   const user = findUserByUsername(username);
   if (!user) return { ok: false, error: 'Unknown username' };
+  if (user.suspended) return { ok: false, error: 'Account suspended' };
   const cycleIndex = currentCycle - 1;
   if (cycleIndex < 0 || cycleIndex > 4) return { ok: false, error: 'Invalid cycle' };
   const correctPin = user.cycleCodes[cycleIndex];
@@ -527,6 +543,26 @@ async function setUserLicenseAsync(userId, expiresAt) {
     return;
   }
   setUserLicense(userId, expiresAt);
+}
+
+async function setSuspendedAsync(userId, suspended, reason) {
+  if (useSupabase()) {
+    await supabaseFetch('PATCH', '/rest/v1/cycle_users?id=eq.' + encodeURIComponent(userId), {
+      suspended: suspended,
+      suspended_at: suspended ? Date.now() : null,
+      suspend_reason: suspended ? reason : null
+    });
+    return;
+  }
+  if (getApiUrl()) {
+    await apiRequest('PATCH', '/api/users/' + encodeURIComponent(userId) + '/suspend', { suspended, reason }, true);
+    return;
+  }
+  if (useNetlify()) {
+    await netlifyFetch('PATCH', '/api/users/' + encodeURIComponent(userId) + '/suspend', { suspended, reason });
+    return;
+  }
+  setSuspended(userId, suspended, reason);
 }
 
 async function removeLicenseDaysAsync(userId, days) {

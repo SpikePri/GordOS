@@ -369,7 +369,9 @@
           const visits = getPageVisits().filter(function (v) { return v.username === u.username; });
           const lastVisit = visits.length ? new Date(Math.max.apply(null, visits.map(function (v) { return v.timestamp; }))) : null;
           const lic = licenseStatus(u);
-          return '<li data-user-id="' + escapeHtml(u.id) + '" class="account-row"><div><span class="name">' + escapeHtml(u.username) + '</span> <a href="#" class="open-stats" data-user-id="' + escapeHtml(u.id) + '" data-username="' + escapeHtml(u.username) + '">Stats &amp; codes</a><span class="meta"> Created ' + formatTime(u.createdAt) + (lastVisit ? ' · Last visit ' + formatTime(lastVisit.getTime()) : '') + '</span><div class="license-status ' + lic.cls + '">' + escapeHtml(lic.text) + '</div><div class="license-actions"><input type="number" min="1" placeholder="Days" value="30" class="license-days" /><button type="button" class="add-license">Add / extend days</button><input type="number" min="1" placeholder="Days" value="7" class="license-remove-days" style="width:3.5rem;" /><button type="button" class="remove-days">Remove days</button><button type="button" class="remove-license">Remove license</button></div></div><div><a href="#" data-user="' + escapeHtml(u.username) + '" class="view-visits">Visits</a> <button type="button" data-id="' + escapeHtml(u.id) + '" class="delete-user">Remove</button></div></li>';
+          const isSuspended = u.suspended;
+          const suspensionHtml = isSuspended ? '<div style="background: #3a1a1a; border: 1px solid #5a2a2a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #e66; font-size: 0.85rem;"><strong>⚠ Suspended</strong> · ' + escapeHtml(u.suspendReason || 'No reason') + '<br><button type="button" class="unsuspend-user" style="background: #1a4a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Unsuspend</button></div>' : '<button type="button" class="suspend-user" style="background: #3a2a1a; color: #e8c060; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Suspend</button>';
+          return '<li data-user-id="' + escapeHtml(u.id) + '" class="account-row" style="opacity: ' + (isSuspended ? '0.6' : '1') + ';"><div><span class="name">' + escapeHtml(u.username) + '</span> <a href="#" class="open-stats" data-user-id="' + escapeHtml(u.id) + '" data-username="' + escapeHtml(u.username) + '">Stats &amp; codes</a><span class="meta"> Created ' + formatTime(u.createdAt) + (lastVisit ? ' · Last visit ' + formatTime(lastVisit.getTime()) : '') + '</span><div class="license-status ' + lic.cls + '">' + escapeHtml(lic.text) + '</div><div class="license-actions"><input type="number" min="1" placeholder="Days" value="30" class="license-days" /><button type="button" class="add-license">Add / extend days</button><input type="number" min="1" placeholder="Days" value="7" class="license-remove-days" style="width:3.5rem;" /><button type="button" class="remove-days">Remove days</button><button type="button" class="remove-license">Remove license</button></div>' + suspensionHtml + '</div><div><a href="#" data-user="' + escapeHtml(u.username) + '" class="view-visits">Visits</a> <button type="button" data-id="' + escapeHtml(u.id) + '" class="delete-user">Remove</button></div></li>';
         }).join('') || '<li class="meta">No accounts yet. Create one above.</li>';
 
         ul.querySelectorAll('.delete-user').forEach(function (btn) {
@@ -424,6 +426,25 @@
             e.preventDefault();
             e.stopPropagation();
             openAccountModal(a.getAttribute('data-user-id'), a.getAttribute('data-username'));
+          });
+        });
+        ul.querySelectorAll('.suspend-user').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var li = btn.closest('li');
+            var userId = li.getAttribute('data-user-id');
+            var reason = prompt('Reason for suspension:');
+            if (reason !== null) {
+              if (useApi) await setSuspendedAsync(userId, true, reason); else setSuspended(userId, true, reason);
+              await renderUsers();
+            }
+          });
+        });
+        ul.querySelectorAll('.unsuspend-user').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var li = btn.closest('li');
+            var userId = li.getAttribute('data-user-id');
+            if (useApi) await setSuspendedAsync(userId, false, null); else setSuspended(userId, false, null);
+            await renderUsers();
           });
         });
         ul.querySelectorAll('.view-visits').forEach(function (a) {

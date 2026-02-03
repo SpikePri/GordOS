@@ -7,7 +7,10 @@ create table if not exists public.cycle_users (
   username text unique not null,
   cycle_codes jsonb not null default '[]',
   license_expires_at bigint,
-  created_at bigint not null default (extract(epoch from now()) * 1000)::bigint
+  created_at bigint not null default (extract(epoch from now()) * 1000)::bigint,
+  suspended boolean not null default false,
+  suspended_at bigint,
+  suspend_reason text
 );
 
 create table if not exists public.cycle_visits (
