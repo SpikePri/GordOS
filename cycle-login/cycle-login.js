@@ -239,7 +239,7 @@ function getVisitsByUser() {
   return byUser;
 }
 
-// --- Remote storage (cross-device): Supabase OR Node API ---
+// --- Remote storage (cross-device): Netlify Functions, Supabase, OR Node API ---
 const DEV_TOKEN_KEY = 'cycle_login_dev_token';
 
 function getApiUrl() {
@@ -268,12 +268,33 @@ function getSupabaseAnonKey() {
   }
 }
 
+function useNetlify() {
+  try {
+    return typeof window !== 'undefined' && window.CYCLE_LOGIN_USE_NETLIFY === true;
+  } catch {
+    return false;
+  }
+}
+
 function useSupabase() {
   return getSupabaseUrl() && getSupabaseAnonKey();
 }
 
 function useRemoteStorage() {
-  return useSupabase() || getApiUrl();
+  return useSupabase() || getApiUrl() || useNetlify();
+}
+
+// --- Netlify Functions API ---
+async function netlifyFetch(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (body != null && method !== 'GET') opts.body = JSON.stringify(body);
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  if (!res.ok) throw new Error(text || res.statusText);
+  return text ? JSON.parse(text) : null;
 }
 
 async function supabaseFetch(method, path, body) {
@@ -335,8 +356,15 @@ async function getCurrentCycleAsync() {
     }
     return ((count - 1) % 5) + 1;
   }
-  const data = await apiRequest('POST', '/api/visit-count/inc', null, false);
-  return data ? data.cycle : 1;
+  if (getApiUrl()) {
+    const data = await apiRequest('POST', '/api/visit-count/inc', null, false);
+    return data ? data.cycle : 1;
+  }
+  if (useNetlify()) {
+    const data = await netlifyFetch('POST', '/api/visit-count/inc', null);
+    return data ? data.cycle : 1;
+  }
+  return getCurrentCycle();
 }
 
 async function addPageVisitAsync(entry) {
@@ -346,7 +374,15 @@ async function addPageVisitAsync(entry) {
     await supabaseFetch('POST', '/rest/v1/cycle_visits', row);
     return;
   }
-  await apiRequest('POST', '/api/visits', { ...entry, timestamp: ts, sessionStart: entry.sessionStart }, false);
+  if (getApiUrl()) {
+    await apiRequest('POST', '/api/visits', { ...entry, timestamp: ts, sessionStart: entry.sessionStart }, false);
+    return;
+  }
+  if (useNetlify()) {
+    await netlifyFetch('POST', '/api/visits', { ...entry, timestamp: ts, sessionStart: entry.sessionStart });
+    return;
+  }
+  addPageVisit(entry);
 }
 
 async function validateLoginAsync(username, pin, currentCycle) {
@@ -367,8 +403,19 @@ async function validateLoginAsync(username, pin, currentCycle) {
       return { ok: false, error: 'Network error' };
     }
   }
-  const data = await apiRequest('POST', '/api/validate', { username, pin, cycle: currentCycle }, false);
-  return data || { ok: false, error: 'Network error' };
+  if (getApiUrl()) {
+    const data = await apiRequest('POST', '/api/validate', { username, pin, cycle: currentCycle }, false);
+    return data || { ok: false, error: 'Network error' };
+  }
+  if (useNetlify()) {
+    try {
+      const data = await netlifyFetch('POST', '/api/validate', { username, pin, cycle: currentCycle });
+      return data || { ok: false, error: 'Network error' };
+    } catch (e) {
+      return { ok: false, error: 'Network error' };
+    }
+  }
+  return validateLogin(username, pin, currentCycle);
 }
 
 async function updateLastVisitDurationAsync(username, durationMs) {
@@ -378,7 +425,15 @@ async function updateLastVisitDurationAsync(username, durationMs) {
     if (rows.length && rows[0].id) await supabaseFetch('PATCH', '/rest/v1/cycle_visits?id=eq.' + rows[0].id, { duration_ms: Math.round(durationMs) });
     return;
   }
-  await apiRequest('PATCH', '/api/visits/last-duration', { username, durationMs }, false);
+  if (getApiUrl()) {
+    await apiRequest('PATCH', '/api/visits/last-duration', { username, durationMs }, false);
+    return;
+  }
+  if (useNetlify()) {
+    await netlifyFetch('PATCH', '/api/visits/last-duration', { username, durationMs });
+    return;
+  }
+  updateLastVisitDuration(username, durationMs);
 }
 
 async function getUsersAsync() {
@@ -389,8 +444,15 @@ async function getUsersAsync() {
       return { id: r.id, username: r.username, cycleCodes: r.cycle_codes || [], createdAt: r.created_at, licenseExpiresAt: r.license_expires_at != null ? r.license_expires_at : null };
     });
   }
-  const data = await apiRequest('GET', '/api/users', null, true);
-  return Array.isArray(data) ? data : [];
+  if (getApiUrl()) {
+    const data = await apiRequest('GET', '/api/users', null, true);
+    return Array.isArray(data) ? data : [];
+  }
+  if (useNetlify()) {
+    const data = await netlifyFetch('GET', '/api/users', null);
+    return Array.isArray(data) ? data : [];
+  }
+  return getUsers();
 }
 
 async function createUserAsync(username) {
@@ -403,7 +465,17 @@ async function createUserAsync(username) {
     await supabaseFetch('POST', '/rest/v1/cycle_users', row);
     return { ok: true, cycleCodes };
   }
-  return await apiRequest('POST', '/api/users', { username }, true) || { ok: false, error: 'Network error' };
+  if (getApiUrl()) {
+    return await apiRequest('POST', '/api/users', { username }, true) || { ok: false, error: 'Network error' };
+  }
+  if (useNetlify()) {
+    try {
+      return await netlifyFetch('POST', '/api/users', { username }) || { ok: false, error: 'Network error' };
+    } catch (e) {
+      return { ok: false, error: 'Network error' };
+    }
+  }
+  return createUser(username);
 }
 
 async function deleteUserAsync(id) {
@@ -411,7 +483,15 @@ async function deleteUserAsync(id) {
     await supabaseFetch('DELETE', '/rest/v1/cycle_users?id=eq.' + encodeURIComponent(id));
     return;
   }
-  await apiRequest('DELETE', '/api/users/' + encodeURIComponent(id), null, true);
+  if (getApiUrl()) {
+    await apiRequest('DELETE', '/api/users/' + encodeURIComponent(id), null, true);
+    return;
+  }
+  if (useNetlify()) {
+    await netlifyFetch('DELETE', '/api/users/' + encodeURIComponent(id), null);
+    return;
+  }
+  deleteUser(id);
 }
 
 async function getPageVisitsAsync() {
@@ -422,8 +502,15 @@ async function getPageVisitsAsync() {
       return { username: r.username, type: r.type, referrer: r.referrer, cycle: r.cycle, timestamp: r.timestamp, durationMs: r.duration_ms, sessionStart: r.session_start };
     });
   }
-  const data = await apiRequest('GET', '/api/visits', null, true);
-  return Array.isArray(data) ? data : [];
+  if (getApiUrl()) {
+    const data = await apiRequest('GET', '/api/visits', null, true);
+    return Array.isArray(data) ? data : [];
+  }
+  if (useNetlify()) {
+    const data = await netlifyFetch('GET', '/api/visits', null);
+    return Array.isArray(data) ? data : [];
+  }
+  return getPageVisits();
 }
 
 async function setUserLicenseAsync(userId, expiresAt) {
@@ -431,7 +518,15 @@ async function setUserLicenseAsync(userId, expiresAt) {
     await supabaseFetch('PATCH', '/rest/v1/cycle_users?id=eq.' + encodeURIComponent(userId), { license_expires_at: expiresAt == null ? null : expiresAt });
     return;
   }
-  await apiRequest('PATCH', '/api/users/' + encodeURIComponent(userId) + '/license', { expiresAt }, true);
+  if (getApiUrl()) {
+    await apiRequest('PATCH', '/api/users/' + encodeURIComponent(userId) + '/license', { expiresAt }, true);
+    return;
+  }
+  if (useNetlify()) {
+    await netlifyFetch('PATCH', '/api/users/' + encodeURIComponent(userId) + '/license', { expiresAt });
+    return;
+  }
+  setUserLicense(userId, expiresAt);
 }
 
 async function removeLicenseDaysAsync(userId, days) {
@@ -446,7 +541,15 @@ async function removeLicenseDaysAsync(userId, days) {
     await supabaseFetch('PATCH', '/rest/v1/cycle_users?id=eq.' + encodeURIComponent(userId), { license_expires_at: newExpiry });
     return;
   }
-  await apiRequest('PATCH', '/api/users/' + encodeURIComponent(userId) + '/license', { removeDays: days }, true);
+  if (getApiUrl()) {
+    await apiRequest('PATCH', '/api/users/' + encodeURIComponent(userId) + '/license', { removeDays: days }, true);
+    return;
+  }
+  if (useNetlify()) {
+    await netlifyFetch('PATCH', '/api/users/' + encodeURIComponent(userId) + '/license', { removeDays: days });
+    return;
+  }
+  removeLicenseDays(userId, days);
 }
 
 async function bulkAddLicenseDaysAsync(days) {
@@ -465,8 +568,15 @@ async function bulkAddLicenseDaysAsync(days) {
     }
     return count;
   }
-  const data = await apiRequest('POST', '/api/users/bulk-add-license', { days }, true);
-  return data && data.count != null ? data.count : 0;
+  if (getApiUrl()) {
+    const data = await apiRequest('POST', '/api/users/bulk-add-license', { days }, true);
+    return data && data.count != null ? data.count : 0;
+  }
+  if (useNetlify()) {
+    const data = await netlifyFetch('POST', '/api/users/bulk-add-license', { days });
+    return data && data.count != null ? data.count : 0;
+  }
+  return bulkAddLicenseDays(days);
 }
 
 async function resetVisitCountAsync() {
@@ -478,7 +588,15 @@ async function resetVisitCountAsync() {
     }
     return;
   }
-  await apiRequest('POST', '/api/visit-count/reset', null, true);
+  if (getApiUrl()) {
+    await apiRequest('POST', '/api/visit-count/reset', null, true);
+    return;
+  }
+  if (useNetlify()) {
+    await netlifyFetch('POST', '/api/visit-count/reset', null);
+    return;
+  }
+  resetVisitCount();
 }
 
 async function getVisitCountAsync() {
@@ -487,8 +605,15 @@ async function getVisitCountAsync() {
     if (res && res[0] && res[0].value != null) return Number(res[0].value) | 0;
     return 0;
   }
-  const data = await apiRequest('GET', '/api/visit-count', null, false);
-  return data && data.count != null ? data.count : 0;
+  if (getApiUrl()) {
+    const data = await apiRequest('GET', '/api/visit-count', null, false);
+    return data && data.count != null ? data.count : 0;
+  }
+  if (useNetlify()) {
+    const data = await netlifyFetch('GET', '/api/visit-count', null);
+    return data && data.count != null ? data.count : 0;
+  }
+  return getVisitCount();
 }
 
 /** When using API: get current cycle without incrementing. */
@@ -497,22 +622,39 @@ async function getCurrentCycleNoIncrementAsync() {
   return ((count - 1) % 5) + 1;
 }
 
-/** Exchange dev PIN for token (Node server) or just validate PIN (Supabase). Returns true if success. */
+/** Exchange dev PIN for token (Node server) or just validate PIN (Supabase/Netlify). Returns true if success. */
 async function apiDevAuth(pin) {
   if (pin !== DEV_PIN) return false;
   if (useSupabase()) {
     setDevAuth();
     return true;
   }
-  const base = getApiUrl();
-  if (!base) return false;
-  try {
-    const data = await apiRequest('POST', '/api/auth/dev', { pin }, false);
-    if (data && data.token) {
-      setDevToken(data.token);
-      setDevAuth();
-      return true;
-    }
-  } catch (_) {}
+  if (getApiUrl()) {
+    try {
+      const data = await apiRequest('POST', '/api/auth/dev', { pin }, false);
+      if (data && data.token) {
+        setDevToken(data.token);
+        setDevAuth();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+  if (useNetlify()) {
+    try {
+      const data = await netlifyFetch('POST', '/api/auth/dev', { pin });
+      if (data && data.token) {
+        setDevToken(data.token);
+        setDevAuth();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+  // Local mode - just check the PIN
+  if (pin === DEV_PIN) {
+    setDevAuth();
+    return true;
+  }
   return false;
 }

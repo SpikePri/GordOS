@@ -123,6 +123,15 @@ body.cycle-login-gate {
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
   width: 100%;
   max-width: 320px;
+  overflow: hidden;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.cycle-login-gate .gate-box.active-glow {
+  border-color: rgba(125, 211, 192, 0.3);
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.4),
+    0 0 30px rgba(125, 211, 192, 0.08);
 }
 
 .cycle-login-gate h1 {
@@ -138,10 +147,6 @@ body.cycle-login-gate {
   margin-bottom: 1.75rem;
   font-size: 0.9rem;
   line-height: 1.4;
-}
-
-.cycle-login-gate .field {
-  margin-bottom: 1rem;
 }
 
 .cycle-login-gate input {
@@ -176,6 +181,52 @@ body.cycle-login-gate {
 
 .cycle-login-gate input.typing {
   animation: input-pulse 1.2s ease-in-out infinite;
+}
+
+/* Enhanced typing effect with cursor blink */
+.cycle-login-gate input.typing-active {
+  border-color: rgba(125, 211, 192, 0.7);
+  box-shadow:
+    0 0 0 3px rgba(125, 211, 192, 0.25),
+    0 0 25px rgba(125, 211, 192, 0.2);
+  animation: typing-glow 0.15s ease-out;
+}
+
+@keyframes typing-glow {
+  0% {
+    box-shadow:
+      0 0 0 3px rgba(125, 211, 192, 0.4),
+      0 0 35px rgba(125, 211, 192, 0.35);
+  }
+  100% {
+    box-shadow:
+      0 0 0 3px rgba(125, 211, 192, 0.25),
+      0 0 25px rgba(125, 211, 192, 0.2);
+  }
+}
+
+/* Keystroke visual feedback */
+.cycle-login-gate input.keystroke {
+  animation: keystroke-pop 0.12s ease-out;
+}
+
+@keyframes keystroke-pop {
+  0% {
+    transform: scale(1.01);
+  }
+  50% {
+    transform: scale(1.015);
+    border-color: rgba(125, 211, 192, 0.8);
+  }
+  100% {
+    transform: scale(1.01);
+  }
+}
+
+/* Caret blink animation for focused inputs */
+.cycle-login-gate input:focus {
+  caret-color: #7dd3c0;
+  animation: caret-pulse 1s step-end infinite;
 }
 
 @keyframes input-pulse {
@@ -242,6 +293,70 @@ body.cycle-login-gate {
   to {
     transform: translate(-50%, -50%) scale(2.5);
     opacity: 0;
+  }
+}
+
+/* Enhanced click ripple effect for all interactive elements */
+.cycle-login-gate .field {
+  margin-bottom: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.cycle-login-gate .field.click-ripple::after {
+  content: '';
+  position: absolute;
+  left: var(--ripple-x, 50%);
+  top: var(--ripple-y, 50%);
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at center, rgba(125, 211, 192, 0.15) 0%, transparent 60%);
+  transform: translate(-50%, -50%) scale(0);
+  animation: field-ripple 0.5s ease-out forwards;
+  pointer-events: none;
+  border-radius: 10px;
+}
+
+@keyframes field-ripple {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* Button enhanced click effect */
+.cycle-login-gate button.clicked {
+  animation: btn-click 0.15s ease-out;
+}
+
+@keyframes btn-click {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.96);
+    background: linear-gradient(135deg, rgba(125, 211, 192, 0.4) 0%, rgba(125, 211, 192, 0.25) 100%);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Input field click/tap effect */
+.cycle-login-gate input.clicked {
+  animation: input-click 0.2s ease-out;
+}
+
+@keyframes input-click {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.99);
+    border-color: rgba(125, 211, 192, 0.5);
+  }
+  100% {
+    transform: scale(1.01);
   }
 }
 
