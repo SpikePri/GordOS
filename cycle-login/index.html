@@ -120,12 +120,66 @@
       }
 
       init();
+
+      // Enhanced typing effects - keystroke feedback
+      const gateBox = document.querySelector('.gate-box');
+      [usernameEl, pinEl].forEach(function (el) {
+        // Keystroke animation on each keypress
+        el.addEventListener('keydown', function (e) {
+          if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
+            el.classList.remove('keystroke');
+            void el.offsetWidth; // Force reflow
+            el.classList.add('keystroke');
+            el.classList.add('typing-active');
+
+            // Add glow to gate-box while typing
+            gateBox.classList.add('active-glow');
+
+            clearTimeout(el._keystrokeOff);
+            el._keystrokeOff = setTimeout(function () {
+              el.classList.remove('keystroke');
+            }, 120);
+
+            clearTimeout(el._activeOff);
+            el._activeOff = setTimeout(function () {
+              el.classList.remove('typing-active');
+              gateBox.classList.remove('active-glow');
+            }, 300);
+          }
+        });
+
+        // Focus click effect
+        el.addEventListener('mousedown', function (e) {
+          el.classList.add('clicked');
+          setTimeout(function () { el.classList.remove('clicked'); }, 200);
+        });
+
+        // Field container click ripple
+        var field = el.closest('.field');
+        if (field) {
+          field.addEventListener('click', function (e) {
+            var rect = field.getBoundingClientRect();
+            field.style.setProperty('--ripple-x', (e.clientX - rect.left) + 'px');
+            field.style.setProperty('--ripple-y', (e.clientY - rect.top) + 'px');
+            field.classList.remove('click-ripple');
+            void field.offsetWidth; // Force reflow
+            field.classList.add('click-ripple');
+            setTimeout(function () { field.classList.remove('click-ripple'); }, 500);
+          });
+        }
+      });
+
+      // Enhanced button click effect
       submitBtn.addEventListener('mousedown', function (e) {
         var rect = submitBtn.getBoundingClientRect();
         submitBtn.style.setProperty('--x', (e.clientX - rect.left) + 'px');
         submitBtn.style.setProperty('--y', (e.clientY - rect.top) + 'px');
         submitBtn.classList.add('ripple');
-        setTimeout(function () { submitBtn.classList.remove('ripple'); }, 600);
+        submitBtn.classList.add('clicked');
+        setTimeout(function () {
+          submitBtn.classList.remove('ripple');
+          submitBtn.classList.remove('clicked');
+        }, 600);
       });
       submitBtn.addEventListener('click', function () { doSubmit(); });
       pinEl.addEventListener('keydown', function (e) {
@@ -137,8 +191,8 @@
         if (e.key === 'Enter') { pinEl.focus(); }
       });
       [usernameEl, pinEl].forEach(function (el) {
-        el.addEventListener('focus', function () { el.classList.add('typing'); });
-        el.addEventListener('blur', function () { el.classList.remove('typing'); });
+        el.addEventListener('focus', function () { el.classList.add('typing'); gateBox.classList.add('active-glow'); });
+        el.addEventListener('blur', function () { el.classList.remove('typing'); gateBox.classList.remove('active-glow'); });
         el.addEventListener('input', function () { el.classList.add('typing'); clearTimeout(el._typingOff); el._typingOff = setTimeout(function () { el.classList.remove('typing'); }, 1200); });
       });
     })();
