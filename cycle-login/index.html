@@ -108,12 +108,16 @@
             return;
           }
           var licenseExpiresAt = result.licenseExpiresAt != null ? result.licenseExpiresAt : (findUserByUsername(username) || {}).licenseExpiresAt;
-          if (licenseExpiresAt == null || Date.now() >= licenseExpiresAt) {
-            showMessage('No days left on license.', true);
+          // Only show error if license DOES exist but has expired (not if it's null)
+          if (licenseExpiresAt != null && Date.now() >= licenseExpiresAt) {
+            showMessage('License has expired. Contact support.', true);
             return;
           }
           setSession(username, licenseExpiresAt);
-          window.location.href = '../index.html';
+          submitBtn.classList.add('success');
+          messageEl.textContent = 'Access granted ✓';
+          messageEl.className = 'message success';
+          setTimeout(function () { window.location.href = '../index.html'; }, 500);
           return;
         }
         showMessage(result.error || 'Incorrect.', true);
