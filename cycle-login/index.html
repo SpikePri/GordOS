@@ -27,6 +27,9 @@
     <div class="meteor m10"></div>
   </div>
   <div class="gate-box">
+    <div id="motdBox" class="motd-box" style="display: none;">
+      <div id="motdText" class="motd-text"></div>
+    </div>
     <h1>User</h1>
     <p class="gate-subtitle">Enter your username and the PIN for the current cycle.</p>
     <div class="field">
@@ -56,6 +59,17 @@
       }
 
       async function init() {
+        // Load message of the day
+        try {
+          const motdRaw = localStorage.getItem('cycle_login_motd');
+          if (motdRaw) {
+            const motdBox = document.getElementById('motdBox');
+            const motdText = document.getElementById('motdText');
+            motdText.textContent = motdRaw;
+            motdBox.style.display = 'block';
+          }
+        } catch (e) {}
+
         const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
         if (api) {
           try {
@@ -108,11 +122,14 @@
             return;
           }
           var licenseExpiresAt = result.licenseExpiresAt != null ? result.licenseExpiresAt : (findUserByUsername(username) || {}).licenseExpiresAt;
-          // Only show error if license DOES exist but has expired (not if it's null)
-          if (licenseExpiresAt != null && Date.now() >= licenseExpiresAt) {
+          // Check license: only reject if it exists (not null) AND is expired (current time >= expiry time)
+          var hasLicense = licenseExpiresAt != null;
+          var isExpired = hasLicense && Date.now() >= licenseExpiresAt;
+          if (isExpired) {
             showMessage('License has expired. Contact support.', true);
             return;
           }
+          // If no license or license is still valid, allow login
           setSession(username, licenseExpiresAt);
           submitBtn.classList.add('success');
           messageEl.textContent = 'Access granted ✓';
