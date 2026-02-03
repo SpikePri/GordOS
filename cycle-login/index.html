@@ -43,6 +43,24 @@
   </div>
   <footer class="cycle-footer" id="cycleFooter"><span class="cycle-label">Current cycle</span> <span class="cycle-badge" id="cycleNum">1</span> <span class="cycle-of">of 5</span></footer>
 
+  <!-- Live chat window -->
+  <div id="chatWindow" class="chat-window">
+    <div class="chat-header">
+      <div class="chat-title">Live Chat</div>
+      <div class="chat-help" title="Press ] to toggle, or drag to move">?</div>
+      <button type="button" id="chatCloseBtn" class="chat-close">✕</button>
+    </div>
+    <div class="chat-users" id="chatUsersList"></div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-box">
+      <input type="text" id="chatInput" placeholder="Say something... (Enter to send)" />
+      <button type="button" id="chatSendBtn" class="chat-send">Send</button>
+    </div>
+  </div>
+
+  <!-- Chat toggle button (hint) -->
+  <div class="chat-hint">Press <kbd>]</kbd> to open live chat</div>
+
   <script src="config.js"></script>
   <script src="cycle-login.js"></script>
   <script>
@@ -144,6 +162,9 @@
           submitBtn.classList.add('success');
           messageEl.textContent = 'Access granted ✓';
           messageEl.className = 'message success';
+          if (typeof window.initChat === 'function') {
+            window.initChat(username);
+          }
           setTimeout(function () { window.location.href = '../index.html'; }, 500);
           return;
         }
@@ -226,6 +247,132 @@
         el.addEventListener('blur', function () { el.classList.remove('typing'); gateBox.classList.remove('active-glow'); });
         el.addEventListener('input', function () { el.classList.add('typing'); clearTimeout(el._typingOff); el._typingOff = setTimeout(function () { el.classList.remove('typing'); }, 1200); });
       });
+    })();
+  </script>
+
+  <!-- Chat Functionality -->
+  <script>
+    (function() {
+      const chatWindow = document.getElementById('chatWindow');
+      const chatInput = document.getElementById('chatInput');
+      const chatSendBtn = document.getElementById('chatSendBtn');
+      const chatCloseBtn = document.getElementById('chatCloseBtn');
+      const chatMessages = document.getElementById('chatMessages');
+      const chatUsersList = document.getElementById('chatUsersList');
+      let currentUsername = null;
+      let dragOffsetX = 0, dragOffsetY = 0;
+      let lastMessageId = 0;
+
+      // Toggle chat with ] key
+      document.addEventListener('keydown', function(e) {
+        if (e.key === ']') {
+          e.preventDefault();
+          chatWindow.classList.toggle('visible');
+          if (chatWindow.classList.contains('visible') && currentUsername) {
+            updatePresenceAsync(currentUsername);
+            loadChatMessages();
+            loadChatUsers();
+          }
+        }
+      });
+
+      // Close button
+      chatCloseBtn.addEventListener('click', function() {
+        chatWindow.classList.remove('visible');
+      });
+
+      // Send message
+      function sendMessage() {
+        const msg = chatInput.value.trim();
+        if (!msg || !currentUsername) return;
+        
+        sendChatMessageAsync(currentUsername, msg).then(() => {
+          chatInput.value = '';
+          loadChatMessages();
+        });
+      }
+
+      chatSendBtn.addEventListener('click', sendMessage);
+      chatInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      // Load messages
+      function loadChatMessages() {
+        getChatMessagesAsync().then(msgs => {
+          chatMessages.innerHTML = '';
+          msgs.forEach(m => {
+            const div = document.createElement('div');
+            div.className = 'chat-message';
+            const time = new Date(m.timestamp).toLocaleTimeString();
+            div.innerHTML = '<strong>' + escapeHtml(m.username) + '</strong> <span class="time">' + time + '</span><br>' + escapeHtml(m.message);
+            chatMessages.appendChild(div);
+          });
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        });
+      }
+
+      // Load users
+      function loadChatUsers() {
+        getChatUsersAsync().then(users => {
+          chatUsersList.innerHTML = '';
+          users.forEach(u => {
+            const div = document.createElement('div');
+            div.className = 'chat-user';
+            div.textContent = u;
+            chatUsersList.appendChild(div);
+          });
+        });
+      }
+
+      // Update presence every 30 seconds
+      setInterval(function() {
+        if (currentUsername && chatWindow.classList.contains('visible')) {
+          updatePresenceAsync(currentUsername);
+        }
+      }, 30000);
+
+      // Poll messages and users every 2 seconds
+      setInterval(function() {
+        if (chatWindow.classList.contains('visible')) {
+          loadChatMessages();
+          loadChatUsers();
+        }
+      }, 2000);
+
+      // Dragging
+      const header = chatWindow.querySelector('.chat-header');
+      header.addEventListener('mousedown', function(e) {
+        dragOffsetX = e.clientX - chatWindow.offsetLeft;
+        dragOffsetY = e.clientY - chatWindow.offsetTop;
+        
+        function onMouseMove(e) {
+          chatWindow.style.left = (e.clientX - dragOffsetX) + 'px';
+          chatWindow.style.top = (e.clientY - dragOffsetY) + 'px';
+        }
+        
+        function onMouseUp() {
+          document.removeEventListener('mousemove', onMouseMove);
+          document.removeEventListener('mouseup', onMouseUp);
+        }
+        
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+      });
+
+      // Helper to escape HTML
+      function escapeHtml(text) {
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+      }
+
+      // Expose for external use
+      window.initChat = function(username) {
+        currentUsername = username;
+      };
     })();
   </script>
   <script>

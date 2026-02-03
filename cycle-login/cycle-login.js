@@ -745,3 +745,61 @@ async function setMOTDAsync(message) {
   localStorage.setItem('cycle_login_motd', message);
   return true;
 }
+
+/** Get active users in chat */
+async function getChatUsersAsync() {
+  if (useSupabase()) {
+    try {
+      const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
+      const res = await supabaseFetch('GET', '/rest/v1/cycle_presence?last_seen=gt.' + fiveMinutesAgo + '&select=username&order=last_seen.desc');
+      const rows = Array.isArray(res) ? res : [];
+      return rows.map(r => r.username).filter(u => u);
+    } catch (_) {
+      return [];
+    }
+  }
+  return [];
+}
+
+/** Update user presence */
+async function updatePresenceAsync(username) {
+  if (useSupabase()) {
+    try {
+      const ts = Date.now();
+      const existing = await supabaseFetch('GET', '/rest/v1/cycle_presence?username=eq.' + encodeURIComponent(username) + '&select=id');
+      if (existing && existing.length > 0) {
+        await supabaseFetch('PATCH', '/rest/v1/cycle_presence?username=eq.' + encodeURIComponent(username), { last_seen: ts });
+      } else {
+        await supabaseFetch('POST', '/rest/v1/cycle_presence', { username: username, last_seen: ts });
+      }
+    } catch (_) {}
+  }
+}
+
+/** Get chat messages */
+async function getChatMessagesAsync() {
+  if (useSupabase()) {
+    try {
+      const oneHourAgo = Date.now() - 60 * 60 * 1000;
+      const res = await supabaseFetch('GET', '/rest/v1/cycle_chat?timestamp=gt.' + oneHourAgo + '&select=*&order=timestamp.asc&limit=50');
+      const rows = Array.isArray(res) ? res : [];
+      return rows.map(r => ({ username: r.username, message: r.message, timestamp: r.timestamp }));
+    } catch (_) {
+      return [];
+    }
+  }
+  return [];
+}
+
+/** Send chat message */
+async function sendChatMessageAsync(username, message) {
+  if (useSupabase()) {
+    try {
+      await supabaseFetch('POST', '/rest/v1/cycle_chat', { username: username, message: message, timestamp: Date.now() });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  return false;
+}

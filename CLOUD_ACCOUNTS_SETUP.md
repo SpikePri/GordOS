@@ -53,7 +53,32 @@ Your cycle-login system is **already built** to support cloud-based accounts! Ju
 - **Login codes** are stored with each account
 - **Visit tracking** goes to `cycle_visits` table for analytics
 - **Cycle counter** syncs globally via `cycle_state`
+- **Live chat** messages and presence sync via `cycle_chat` and `cycle_presence` tables
 - All data is **encrypted in transit** (HTTPS)
+
+## Live Chat Feature
+
+A real-time chat window appears in the bottom-right corner of the login page when you're logged in!
+
+### How to Use:
+- **Open chat**: Press `]` key (right bracket)
+- **Send message**: Type and press Enter, or click Send button
+- **Close chat**: Press `]` again or click the ✕ button
+- **Drag window**: Click and drag the "Live Chat" header to reposition
+- **See who's online**: Active users appear in the left sidebar (updates every 3 seconds)
+
+### Features:
+- **Cross-device sync**: Messages appear on all devices instantly
+- **User presence**: Shows who's currently on the site (online in last 5 minutes)
+- **Message history**: Last 50 messages from the last hour are shown
+- **Auto-scroll**: New messages automatically scroll into view
+- **Help tooltip**: Hover over the `?` icon in the chat header for keyboard shortcuts
+
+### Database Tables:
+- **cycle_chat**: Stores all messages with username, message text, and timestamp
+- **cycle_presence**: Tracks user online status (username and last_seen timestamp)
+
+Both tables are created automatically when you run the SQL setup in Step 2.
 
 ## Troubleshooting
 
@@ -63,10 +88,12 @@ Your cycle-login system is **already built** to support cloud-based accounts! Ju
 | "Unknown username" | Account might be in local storage, not cloud. Delete localStorage and recreate |
 | Nothing loads | Make sure database tables were created (SQL Editor shows them) |
 | CORS error | Normal for local dev - use `http://localhost` (not `file://`) |
+| Chat doesn't appear | Press `]` to toggle. Make sure you're logged in first. Check browser console for errors. |
+| Messages not syncing | Make sure cycle_chat table exists in Supabase and RLS policies allow read/write |
 
 ## Optional: Local-Only Fallback
 
-If Supabase is down or not configured, the app automatically falls back to **local storage only**. Accounts only sync to cloud when configured.
+If Supabase is down or not configured, the app automatically falls back to **local storage only**. Accounts and chat messages only sync to cloud when configured.
 
 ---
 
