@@ -14,8 +14,8 @@ window.CYCLE_LOGIN_USE_NETLIFY = true;  // Set to false to use local storage onl
  * 3. In Settings → API copy Project URL and anon public key.
  * 4. Set them below.
  */
-window.CYCLE_LOGIN_SUPABASE_URL = '';   // e.g. 'https://xxxxx.supabase.co'
-window.CYCLE_LOGIN_SUPABASE_ANON_KEY = '';  // anon public key
+window.CYCLE_LOGIN_SUPABASE_URL = 'https://sxojxdmdaemvaziivpfo.supabase.co';   // e.g. 'https://sxojxdmdaemvaziivpfo.supabase.co'
+window.CYCLE_LOGIN_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4b2p4ZG1kYWVtdmF6aWl2cGZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAxMzk3ODAsImV4cCI6MjA4NTcxNTc4MH0.cBgkHBQD67kCSxbLVi0p4V6QovhbhXxU4LOpY70MrBA';  // anon public key
 
 /**
  * OPTION C – Your own Node server (run cycle-login/server):
