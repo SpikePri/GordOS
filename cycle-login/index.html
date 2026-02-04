@@ -69,17 +69,10 @@
               <label for="chatLoginUsername">Username:</label>
               <input type="text" id="chatLoginUsername" placeholder="Enter your username" class="chat-login-input" />
             </div>
-            <div class="chat-login-field">
-              <label for="chatLoginCycle">Select Cycle:</label>
-              <select id="chatLoginCycle" class="chat-login-select">
-                <option value="random">Random Cycle</option>
-                <option value="1">Cycle 1</option>
-                <option value="2">Cycle 2</option>
-                <option value="3">Cycle 3</option>
-                <option value="4">Cycle 4</option>
-                <option value="5">Cycle 5</option>
-              </select>
-            </div>
+                  <div class="chat-login-field chat-login-assigned">
+                    <label>Assigned Cycle:</label>
+                    <div id="chatAssignedCycle" class="chat-login-input" style="text-align:left;">Will be assigned</div>
+                  </div>
             <div class="chat-login-field">
               <label for="chatLoginPin">PIN:</label>
               <input type="password" id="chatLoginPin" placeholder="Enter PIN for cycle" class="chat-login-input" inputmode="numeric" />
@@ -311,7 +304,7 @@
       const chatSessionUser = document.getElementById('chatSessionUser');
       const chatSessionCycle = document.getElementById('chatSessionCycle');
       const chatLoginUsername = document.getElementById('chatLoginUsername');
-      const chatLoginCycle = document.getElementById('chatLoginCycle');
+      const chatAssignedCycleEl = document.getElementById('chatAssignedCycle');
       const chatLoginPin = document.getElementById('chatLoginPin');
       const chatLoginBtn = document.getElementById('chatLoginBtn');
       const chatLoginMessage = document.getElementById('chatLoginMessage');
@@ -342,7 +335,7 @@
         chatLoginMessage.textContent = '';
         chatLoginUsername.value = '';
         chatLoginPin.value = '';
-        chatLoginCycle.value = 'random';
+        if (chatAssignedCycleEl) chatAssignedCycleEl.textContent = 'Will be assigned';
       }
 
       // Show message in login form
@@ -381,7 +374,6 @@
       chatLoginBtn.addEventListener('click', async function() {
         const username = chatLoginUsername.value.trim();
         const pin = chatLoginPin.value.trim();
-        let selectedCycle = chatLoginCycle.value;
         
         if (!username) {
           showLoginMessage('Enter your username', true);
@@ -392,24 +384,25 @@
           return;
         }
 
-        // Determine which cycle to use
-        if (selectedCycle === 'random') {
-          selectedCycle = Math.floor(Math.random() * 5) + 1;
-        } else {
-          selectedCycle = parseInt(selectedCycle, 10);
+        // Get assigned/current cycle from server or local counter
+        let assignedCycle = 1;
+        const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
+        try {
+          assignedCycle = api ? await getCurrentCycleAsync() : getCurrentCycle();
+        } catch (e) {
+          assignedCycle = getCurrentCycle();
         }
+        if (chatAssignedCycleEl) chatAssignedCycleEl.textContent = 'Cycle ' + assignedCycle;
 
         // Validate login
         showLoginMessage('Validating...', false);
-        
-        const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
         let result;
         
         try {
           if (api) {
-            result = await validateLoginAsync(username, pin, selectedCycle);
+            result = await validateLoginAsync(username, pin, assignedCycle);
           } else {
-            result = validateLogin(username, pin, selectedCycle);
+            result = validateLogin(username, pin, assignedCycle);
           }
         } catch (e) {
           showLoginMessage('Network error', true);
@@ -417,7 +410,7 @@
         }
 
         if (result.ok) {
-          unlockChat(username, selectedCycle, false);
+          unlockChat(username, assignedCycle, false);
         } else {
           showLoginMessage(result.error || 'Login failed', true);
         }
