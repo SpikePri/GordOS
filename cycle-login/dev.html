@@ -226,7 +226,10 @@
       if (isDevAuth()) {
         gateEl.style.display = 'none';
         contentEl.style.display = 'block';
-        initPanel();
+        initPanel().catch(function(err) {
+          console.error('initPanel error:', err);
+          contentEl.innerHTML = '<div style="color: #e66; padding: 2rem;">Error loading dev panel: ' + escapeHtml(err.message) + '</div>';
+        });
       } else {
         gateEl.style.display = 'block';
         devPinSubmit.addEventListener('click', async function () {
@@ -237,7 +240,10 @@
               setDevAuth();
               gateEl.style.display = 'none';
               contentEl.style.display = 'block';
-              initPanel();
+              initPanel().catch(function(err) {
+                console.error('initPanel error:', err);
+                contentEl.innerHTML = '<div style="color: #e66; padding: 2rem;">Error loading dev panel: ' + escapeHtml(err.message) + '</div>';
+              });
             } else {
               devPinError.textContent = 'Incorrect dev PIN or server error.';
             }
@@ -245,7 +251,10 @@
             setDevAuth();
             gateEl.style.display = 'none';
             contentEl.style.display = 'block';
-            initPanel();
+            initPanel().catch(function(err) {
+              console.error('initPanel error:', err);
+              contentEl.innerHTML = '<div style="color: #e66; padding: 2rem;">Error loading dev panel: ' + escapeHtml(err.message) + '</div>';
+            });
           } else {
             devPinError.textContent = 'Incorrect dev PIN.';
           }
@@ -455,6 +464,10 @@
       async function renderUsers() {
         const users = useApi ? await getUsersAsync() : getUsers();
         const ul = document.getElementById('userList');
+        if (!ul) {
+          console.warn('userList element not found');
+          return;
+        }
         ul.innerHTML = users.map(function (u) {
           const visits = getPageVisits().filter(function (v) { return v.username === u.username; });
           const lastVisit = visits.length ? new Date(Math.max.apply(null, visits.map(function (v) { return v.timestamp; }))) : null;
@@ -671,25 +684,34 @@
           var barColor = count === 0 ? 'rgba(125, 211, 192, 0.2)' : '#7dd3c0';
           return '<div class="chart-bar-wrap" title="' + k + ': ' + count + ' visit' + (count !== 1 ? 's' : '') + '"><div class="chart-bar" style="height:' + h + '%; background: ' + barColor + '; transition: background 0.2s;"></div><span>' + k.slice(5) + '</span></div>';
         }).join('');
-        document.getElementById('visitsChart').innerHTML = chartHtml;
-        document.getElementById('visitsPeakLabel').textContent = 'Peak: ' + peakDay + ' (' + peakCount + ' visits)';
+        
+        var visitsChartEl = document.getElementById('visitsChart');
+        if (visitsChartEl) visitsChartEl.innerHTML = chartHtml;
+        
+        var visitsPeakEl = document.getElementById('visitsPeakLabel');
+        if (visitsPeakEl) visitsPeakEl.textContent = 'Peak: ' + peakDay + ' (' + peakCount + ' visits)';
         
         // Render detailed table
         const tbody = document.getElementById('visitsBody');
-        tbody.innerHTML = visits.map(function (v) {
-          var dur = v.durationMs != null ? formatDuration(v.durationMs) : '—';
-          return '<tr data-username="' + escapeHtml(v.username || '') + '"><td>' + escapeHtml(v.username || '(login page)') + '</td><td>' + escapeHtml(v.type || '—') + '</td><td>' + escapeHtml((v.referrer || '').slice(0, 60)) + (v.referrer && v.referrer.length > 60 ? '…' : '') + '</td><td>' + (v.cycle || '—') + '</td><td>' + formatTime(v.timestamp) + '</td><td>' + dur + '</td></tr>';
-        }).join('');
-        applyVisitsFilter();
+        if (tbody) {
+          tbody.innerHTML = visits.map(function (v) {
+            var dur = v.durationMs != null ? formatDuration(v.durationMs) : '—';
+            return '<tr data-username="' + escapeHtml(v.username || '') + '"><td>' + escapeHtml(v.username || '(login page)') + '</td><td>' + escapeHtml(v.type || '—') + '</td><td>' + escapeHtml((v.referrer || '').slice(0, 60)) + (v.referrer && v.referrer.length > 60 ? '…' : '') + '</td><td>' + (v.cycle || '—') + '</td><td>' + formatTime(v.timestamp) + '</td><td>' + dur + '</td></tr>';
+          }).join('');
+          applyVisitsFilter();
+        }
       }
 
       async function renderStats() {
         const visits = useApi ? await getPageVisitsAsync() : getPageVisits();
         const usernames = new Set(visits.map(function (v) { return v.username || '(login page)'; }));
-        document.getElementById('statVisits').textContent = visits.length;
-        document.getElementById('statUsers').textContent = usernames.size;
+        var statVisitsEl = document.getElementById('statVisits');
+        if (statVisitsEl) statVisitsEl.textContent = visits.length;
+        var statUsersEl = document.getElementById('statUsers');
+        if (statUsersEl) statUsersEl.textContent = usernames.size;
         var cycle = useApi ? await getCurrentCycleNoIncrementAsync() : getCurrentCycleNoIncrement();
-        document.getElementById('statCycle').textContent = cycle;
+        var statCycleEl = document.getElementById('statCycle');
+        if (statCycleEl) statCycleEl.textContent = cycle;
       }
 
       function formatTime(ts) {
