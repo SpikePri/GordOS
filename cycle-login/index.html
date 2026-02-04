@@ -65,9 +65,11 @@
     <div class="chat-messages" id="chatMessages"></div>
     <div id="chatMessageBox" class="chat-input-box" style="display: none;">
       <input type="text" id="chatInput" placeholder="Say something... (Enter to send)" />
-      <input type="file" id="chatImageInput" accept="image/*" style="display: none;" />
-      <button type="button" id="chatImageBtn" class="chat-image-btn" title="Upload image">Image</button>
-      <button type="button" id="chatSendBtn" class="chat-send">Send</button>
+      <div class="chat-buttons-row">
+        <input type="file" id="chatImageInput" accept="image/*" style="display: none;" />
+        <button type="button" id="chatImageBtn" class="chat-image-btn" title="Upload image">📷</button>
+        <button type="button" id="chatSendBtn" class="chat-send">Send</button>
+      </div>
     </div>
   </div>
 
@@ -290,16 +292,19 @@
         const username = chatUsernameInput.value.trim();
         if (!username) {
           alert('Please enter a username');
+          chatUsernameInput.focus();
           return;
         }
         if (username.length < 3) {
-          alert('Username must be at least 3 characters');
+          alert('Username must be at least 3 characters long');
+          chatUsernameInput.focus();
           return;
         }
         // Check if username already exists
         getChatUsersAsync().then(users => {
           if (users.includes(username)) {
             alert('That username is already in use. Please choose another.');
+            chatUsernameInput.focus();
             return;
           }
           currentUsername = username;
