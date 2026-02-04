@@ -384,18 +384,13 @@
           return;
         }
 
-        // Get assigned/current cycle from server or local counter
-        let assignedCycle = 1;
-        const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
-        try {
-          assignedCycle = api ? await getCurrentCycleAsync() : getCurrentCycle();
-        } catch (e) {
-          assignedCycle = getCurrentCycle();
-        }
+        // Generate random cycle (1-5)
+        const assignedCycle = Math.floor(Math.random() * 5) + 1;
         if (chatAssignedCycleEl) chatAssignedCycleEl.textContent = 'Cycle ' + assignedCycle;
 
         // Validate login
         showLoginMessage('Validating...', false);
+        const api = typeof useRemoteStorage === 'function' && useRemoteStorage();
         let result;
         
         try {
