@@ -48,9 +48,11 @@
     <div class="chat-header">
       <div class="chat-title">Live Chat</div>
       <div class="chat-help" title="Press ] to toggle, or drag to move">?</div>
+      <button type="button" id="chatSettingsBtn" class="chat-settings" title="Change username">⚙</button>
       <button type="button" id="chatCloseBtn" class="chat-close">✕</button>
     </div>
     <div id="chatUsernameBox" class="chat-username-box">
+      <div class="chat-username-label">Enter your username:</div>
       <input type="text" id="chatUsernameInput" placeholder="Enter username to chat" class="chat-username-input" />
       <button type="button" id="chatUsernameBtn" class="chat-username-btn">Enter</button>
     </div>
@@ -58,6 +60,8 @@
     <div class="chat-messages" id="chatMessages"></div>
     <div id="chatMessageBox" class="chat-input-box" style="display: none;">
       <input type="text" id="chatInput" placeholder="Say something... (Enter to send)" />
+      <input type="file" id="chatImageInput" accept="image/*" style="display: none;" />
+      <button type="button" id="chatImageBtn" class="chat-image-btn" title="Upload image">🖼</button>
       <button type="button" id="chatSendBtn" class="chat-send">Send</button>
     </div>
   </div>
@@ -267,6 +271,9 @@
       const chatCloseBtn = document.getElementById('chatCloseBtn');
       const chatMessages = document.getElementById('chatMessages');
       const chatUsersList = document.getElementById('chatUsersList');
+      const chatSettingsBtn = document.getElementById('chatSettingsBtn');
+      const chatImageBtn = document.getElementById('chatImageBtn');
+      const chatImageInput = document.getElementById('chatImageInput');
       let currentUsername = null;
       let dragOffsetX = 0, dragOffsetY = 0;
       let lastMessageId = 0;
@@ -333,6 +340,34 @@
         }
       });
 
+      // Settings: reset username and chat session
+      chatSettingsBtn.addEventListener('click', function() {
+        currentUsername = null;
+        chatUsernameInput.value = '';
+        chatUsernameBox.style.display = 'flex';
+        chatMessageBox.style.display = 'none';
+        // Optionally clear chat session data here
+      });
+
+      // Image upload
+      chatImageBtn.addEventListener('click', function() {
+        chatImageInput.click();
+      });
+      chatImageInput.addEventListener('change', function() {
+        const file = chatImageInput.files[0];
+        if (!file || !currentUsername) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const base64 = e.target.result;
+          // Send image as a chat message (base64 string)
+          sendChatMessageAsync(currentUsername, '[image]' + base64).then(() => {
+            loadChatMessages();
+            updatePresenceAsync(currentUsername);
+          });
+        };
+        reader.readAsDataURL(file);
+      });
+
       // Load messages
       function loadChatMessages() {
         getChatMessagesAsync().then(msgs => {
@@ -341,7 +376,14 @@
             const div = document.createElement('div');
             div.className = 'chat-message';
             const time = new Date(m.timestamp).toLocaleTimeString();
-            div.innerHTML = '<strong>' + escapeHtml(m.username) + '</strong> <span class="time">' + time + '</span><br>' + escapeHtml(m.message);
+            let content = '';
+            if (m.message.startsWith('[image]')) {
+              const imgSrc = m.message.slice(7);
+              content = '<strong>' + escapeHtml(m.username) + '</strong> <span class="time">' + time + '</span><br>' + '<img src="' + imgSrc + '" alt="image" style="max-width:100%;max-height:180px;border-radius:8px;" />';
+            } else {
+              content = '<strong>' + escapeHtml(m.username) + '</strong> <span class="time">' + time + '</span><br>' + escapeHtml(m.message);
+            }
+            div.innerHTML = content;
             chatMessages.appendChild(div);
           });
           chatMessages.scrollTop = chatMessages.scrollHeight;

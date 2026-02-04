@@ -553,22 +553,30 @@ body.cycle-login-gate {
 
 /* Chat Username Box */
 .chat-username-box {
-  padding: 0.75rem;
+  padding: 1rem;
   border-bottom: 1px solid rgba(125, 211, 192, 0.15);
   display: flex;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.75rem;
   flex-shrink: 0;
 }
 
+.chat-username-label {
+  font-size: 0.9rem;
+  color: #7dd3c0;
+  font-weight: 500;
+}
+
 .chat-username-input {
-  flex: 1;
+  width: 100%;
   background: rgba(10, 10, 12, 0.8);
   border: 1px solid rgba(125, 211, 192, 0.25);
   color: #fff;
-  padding: 0.5rem;
+  padding: 0.75rem;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-family: inherit;
+  box-sizing: border-box;
 }
 
 .chat-username-input::placeholder {
@@ -582,12 +590,13 @@ body.cycle-login-gate {
 }
 
 .chat-username-btn {
+  width: 100%;
   background: linear-gradient(135deg, rgba(125, 211, 192, 0.3) 0%, rgba(125, 211, 192, 0.15) 100%);
   border: 1px solid rgba(125, 211, 192, 0.4);
   color: #7dd3c0;
-  padding: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -604,8 +613,8 @@ body.cycle-login-gate {
   position: fixed;
   bottom: 20px;
   right: 20px;
-  width: 320px;
-  max-height: 500px;
+  width: 340px;
+  max-height: 600px;
   background: rgba(18, 18, 22, 0.95);
   border: 1px solid rgba(125, 211, 192, 0.25);
   border-radius: 12px;
@@ -662,6 +671,26 @@ body.cycle-login-gate {
   align-items: center;
   justify-content: center;
   background: rgba(125, 211, 192, 0.1);
+}
+
+.chat-settings {
+  background: none;
+  border: none;
+  color: #888;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.chat-settings:hover {
+  color: #7dd3c0;
+  transform: rotate(20deg);
 }
 
 .chat-close {
@@ -775,6 +804,27 @@ body.cycle-login-gate {
   outline: none;
   border-color: rgba(125, 211, 192, 0.6);
   box-shadow: 0 0 0 2px rgba(125, 211, 192, 0.2);
+}
+
+.chat-image-btn {
+  background: linear-gradient(135deg, rgba(125, 211, 192, 0.2) 0%, rgba(125, 211, 192, 0.1) 100%);
+  border: 1px solid rgba(125, 211, 192, 0.3);
+  color: #7dd3c0;
+  padding: 0.5rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-image-btn:hover {
+  background: linear-gradient(135deg, rgba(125, 211, 192, 0.4) 0%, rgba(125, 211, 192, 0.2) 100%);
+  border-color: rgba(125, 211, 192, 0.5);
 }
 
 .chat-send {
