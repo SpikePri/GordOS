@@ -122,6 +122,7 @@
     chatHint.addEventListener('click', function() {
       chatWindow.classList.add('visible');
       hideChatHint();
+      if (typeof showChatLogin === 'function') showChatLogin();
     });
     // Hide hint when chat is open, show when closed
     const observer = new MutationObserver(function() {
