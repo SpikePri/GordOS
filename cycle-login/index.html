@@ -58,10 +58,10 @@
       
       <!-- Chat Login Screen -->
       <div id="chatLoginScreen" class="chat-login-screen">
-        <div class="chat-login-content">
+        <div class="chat-login-content login-pop" id="loginContent">
           <div class="chat-login-icon">🔐</div>
-          <h2>Chat Login</h2>
-          <p class="chat-login-subtitle">Log in to access the chat</p>
+          <h2 class="typewriter" id="typewriterTitle">Chat Login</h2>
+          <p class="chat-login-subtitle typewriter" id="typewriterSubtitle">Log in to access the chat</p>
           
           <!-- Cycle-based login form -->
           <div class="chat-login-form">
@@ -95,7 +95,7 @@
       </div>
 
   <!-- Chat toggle button (hint) -->
-  <div class="chat-hint" id="chatHint">Press <kbd>]</kbd> to join the conversation</div>
+  <div class="chat-hint" id="chatHint" style="opacity:0;pointer-events:none;">Press <kbd>]</kbd> to join the conversation</div>
 
   <script src="config.js"></script>
   <script src="cycle-login.js"></script>
@@ -106,9 +106,37 @@
       return false;
     });
 
-    // Show chat window when clicking the hint
-    document.getElementById('chatHint').addEventListener('click', function() {
-      document.getElementById('chatWindow').classList.add('visible');
+
+    // Show chat hint on page load, hide when chat is open, show when closed
+    const chatHint = document.getElementById('chatHint');
+    const chatWindow = document.getElementById('chatWindow');
+    function showChatHint() {
+      chatHint.style.opacity = '1';
+      chatHint.style.pointerEvents = 'auto';
+    }
+    function hideChatHint() {
+      chatHint.style.opacity = '0';
+      chatHint.style.pointerEvents = 'none';
+    }
+    showChatHint();
+    chatHint.addEventListener('click', function() {
+      chatWindow.classList.add('visible');
+      hideChatHint();
+    });
+    // Hide hint when chat is open, show when closed
+    const observer = new MutationObserver(function() {
+      if (chatWindow.classList.contains('visible')) hideChatHint();
+      else showChatHint();
+    });
+    observer.observe(chatWindow, { attributes: true, attributeFilter: ['class'] });
+
+    // Typewriter and pop animation for login
+    window.addEventListener('DOMContentLoaded', function() {
+      setTimeout(function() {
+        document.getElementById('loginContent').classList.add('login-pop');
+        document.getElementById('typewriterTitle').classList.add('typewriter');
+        document.getElementById('typewriterSubtitle').classList.add('typewriter');
+      }, 100);
     });
 
     (function () {
