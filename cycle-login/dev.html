@@ -416,6 +416,216 @@
           }
         });
 
+        // Define render functions BEFORE calling them
+        async function renderUsers() {
+          const users = useApi ? await getUsersAsync() : getUsers();
+          const ul = document.getElementById('userList');
+          if (!ul) {
+            console.warn('userList element not found');
+            return;
+          }
+          ul.innerHTML = users.map(function (u) {
+            const visits = getPageVisits().filter(function (v) { return v.username === u.username; });
+            const lastVisit = visits.length ? new Date(Math.max.apply(null, visits.map(function (v) { return v.timestamp; }))) : null;
+            const lic = licenseStatus(u);
+            const isSuspended = u.suspended;
+            const isChatBanned = u.chatBanned;
+            const suspensionHtml = isSuspended ? '<div style="background: #3a1a1a; border: 1px solid #5a2a2a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #e66; font-size: 0.85rem;"><strong>⚠ Account Suspended</strong> · ' + escapeHtml(u.suspendReason || 'No reason') + '<br><button type="button" class="unsuspend-user" style="background: #1a4a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Unsuspend</button></div>' : '<button type="button" class="suspend-user" style="background: #3a2a1a; color: #e8c060; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Suspend account</button>';
+            const chatBanHtml = isChatBanned ? '<div style="background: #2a1a3a; border: 1px solid #4a2a5a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #d8a0ff; font-size: 0.85rem;"><strong>🚫 Chat Banned</strong> · ' + escapeHtml(u.chatBanReason || 'No reason') + '<br><button type="button" class="unban-chat" style="background: #1a3a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Lift chat ban</button></div>' : '<button type="button" class="ban-chat" style="background: #3a1a2a; color: #d8a0ff; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Ban from chat</button>';
+            return '<li data-user-id=\"' + escapeHtml(u.id) + '\" class=\"account-row\" style=\"opacity: ' + (isSuspended ? '0.6' : '1') + ';\"><div><span class=\"name\">' + escapeHtml(u.username) + '</span> <a href=\"#\" class=\"open-stats\" data-user-id=\"' + escapeHtml(u.id) + '\" data-username=\"' + escapeHtml(u.username) + '\">Stats &amp; codes</a><span class=\"meta\"> Created ' + formatTime(u.createdAt) + (lastVisit ? ' · Last visit ' + formatTime(lastVisit.getTime()) : '') + '</span><div class=\"license-status ' + lic.cls + '\">' + escapeHtml(lic.text) + '</div><div class=\"license-actions\"><input type=\"number\" min=\"1\" placeholder=\"Days\" value=\"30\" class=\"license-days\" /><button type=\"button\" class=\"add-license\">Add / extend days</button><input type=\"number\" min=\"1\" placeholder=\"Days\" value=\"7\" class=\"license-remove-days\" style=\"width:3.5rem;\" /><button type=\"button\" class=\"remove-days\">Remove days</button><button type=\"button\" class=\"remove-license\">Remove license</button></div>' + suspensionHtml + chatBanHtml + '</div><div><a href=\"#\" data-user=\"' + escapeHtml(u.username) + '\" class=\"view-visits\">Visits</a> <button type=\"button\" data-id=\"' + escapeHtml(u.id) + '\" class=\"delete-user\">Remove</button></div></li>';
+          }).join('') || '<li class="meta">No accounts yet. Create one above.</li>';
+
+          ul.querySelectorAll('.delete-user').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              if (confirm('Remove this account? They will not be able to log in.')) {
+                var id = btn.getAttribute('data-id');
+                if (useApi) await deleteUserAsync(id); else deleteUser(id);
+                await renderUsers();
+                await renderVisits();
+                await renderStats();
+              }
+            });
+          });
+          ul.querySelectorAll('.add-license').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              var li = btn.closest('li');
+              var userId = li.getAttribute('data-user-id');
+              var input = li.querySelector('.license-days');
+              var days = parseInt(input.value, 10) || 30;
+              if (days < 1) days = 1;
+              var users = useApi ? await getUsersAsync() : getUsers();
+              var user = users.find(function (u) { return u.id === userId; });
+              if (!user) return;
+              var base = user.licenseExpiresAt != null && user.licenseExpiresAt > Date.now() ? user.licenseExpiresAt : Date.now();
+              var expiresAt = base + days * 24 * 60 * 60 * 1000;
+              if (useApi) await setUserLicenseAsync(userId, expiresAt); else setUserLicense(userId, expiresAt);
+              await renderUsers();
+            });
+          });
+          ul.querySelectorAll('.remove-license').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              var li = btn.closest('li');
+              var userId = li.getAttribute('data-user-id');
+              if (useApi) await setUserLicenseAsync(userId, null); else setUserLicense(userId, null);
+              await renderUsers();
+            });
+          });
+          ul.querySelectorAll('.remove-days').forEach(function (btn) {
+            btn.addEventListener('click', async function (e) {
+              e.stopPropagation();
+              var li = btn.closest('li');
+              var userId = li.getAttribute('data-user-id');
+              var input = li.querySelector('.license-remove-days');
+              var days = parseInt(input && input.value, 10) || 7;
+              if (days < 1) days = 1;
+              if (useApi) await removeLicenseDaysAsync(userId, days); else removeLicenseDays(userId, days);
+              await renderUsers();
+            });
+          });
+          ul.querySelectorAll('.open-stats').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              openAccountModal(a.getAttribute('data-user-id'), a.getAttribute('data-username'));
+            });
+          });
+          ul.querySelectorAll('.suspend-user').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              var li = btn.closest('li');
+              var userId = li.getAttribute('data-user-id');
+              var reason = prompt('Reason for suspension:');
+              if (reason !== null) {
+                if (useApi) await setSuspendedAsync(userId, true, reason); else setSuspended(userId, true, reason);
+                await renderUsers();
+              }
+            });
+          });
+          ul.querySelectorAll('.unsuspend-user').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              var li = btn.closest('li');
+              var userId = li.getAttribute('data-user-id');
+              if (useApi) await setSuspendedAsync(userId, false, null); else setSuspended(userId, false, null);
+              await renderUsers();
+            });
+          });
+          ul.querySelectorAll('.ban-chat').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              var li = btn.closest('li');
+              var userId = li.getAttribute('data-user-id');
+              var reason = prompt('Reason for chat ban:');
+              if (reason !== null) {
+                if (useApi) await setChatBanAsync(userId, true, reason); else setChatBan(userId, true, reason);
+                await renderUsers();
+              }
+            });
+          });
+          ul.querySelectorAll('.unban-chat').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+              var li = btn.closest('li');
+              var userId = li.getAttribute('data-user-id');
+              if (useApi) await setChatBanAsync(userId, false, null); else setChatBan(userId, false, null);
+              await renderUsers();
+            });
+          });
+          ul.querySelectorAll('.view-visits').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+              e.preventDefault();
+              var user = a.getAttribute('data-user');
+              var rows = document.querySelectorAll('#visitsBody tr');
+              rows.forEach(function (r) {
+                r.style.display = r.getAttribute('data-username') === user ? '' : 'none';
+              });
+              document.getElementById('filterLabel').textContent = 'Showing: ' + user;
+              document.getElementById('showAllVisits').style.display = 'inline';
+            });
+          });
+          var showAllVisitsEl = document.getElementById('showAllVisits');
+          if (showAllVisitsEl) {
+            showAllVisitsEl.addEventListener('click', function (e) {
+              e.preventDefault();
+              document.querySelectorAll('#visitsBody tr').forEach(function (r) { r.style.display = ''; });
+              document.getElementById('filterLabel').textContent = '';
+              document.getElementById('showAllVisits').style.display = 'none';
+            });
+          }
+
+          // Setup account modal
+          var accountModal = document.getElementById('accountModal');
+          var modalCloseEl = document.getElementById('modalClose');
+          if (modalCloseEl && accountModal) {
+            modalCloseEl.addEventListener('click', function () { accountModal.classList.remove('open'); });
+            accountModal.addEventListener('click', function (e) { if (e.target === accountModal) accountModal.classList.remove('open'); });
+          }
+        }
+
+        async function renderVisits() {
+          const raw = useApi ? await getPageVisitsAsync() : getPageVisits();
+          const visits = raw.slice().reverse();
+          
+          // Render chart (visits by day, last 30 days)
+          var visitsByDay = {};
+          var thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+          visits.filter(function (v) { return v.timestamp >= thirtyDaysAgo; }).forEach(function (v) {
+            var d = new Date(v.timestamp);
+            var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            visitsByDay[key] = (visitsByDay[key] || 0) + 1;
+          });
+          
+          // Generate 30-day range starting from 30 days ago to today
+          var days = [];
+          for (var i = 29; i >= 0; i--) {
+            var d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+            var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            days.push(key);
+          }
+          
+          var maxCount = Math.max(1, Math.max.apply(null, days.map(function (k) { return visitsByDay[k] || 0; })));
+          var peakDay = days[0];
+          var peakCount = 0;
+          days.forEach(function (k) {
+            var c = visitsByDay[k] || 0;
+            if (c > peakCount) {
+              peakCount = c;
+              peakDay = k;
+            }
+          });
+          
+          var chartHtml = days.map(function (k) {
+            var count = visitsByDay[k] || 0;
+            var h = maxCount > 0 ? (count / maxCount) * 100 : 0;
+            var barColor = count === 0 ? 'rgba(125, 211, 192, 0.2)' : '#7dd3c0';
+            return '<div class="chart-bar-wrap" title="' + k + ': ' + count + ' visit' + (count !== 1 ? 's' : '') + '"><div class="chart-bar" style="height:' + h + '%; background: ' + barColor + '; transition: background 0.2s;"></div><span>' + k.slice(5) + '</span></div>';
+          }).join('');
+          
+          var visitsChartEl = document.getElementById('visitsChart');
+          if (visitsChartEl) visitsChartEl.innerHTML = chartHtml;
+          
+          var visitsPeakEl = document.getElementById('visitsPeakLabel');
+          if (visitsPeakEl) visitsPeakEl.textContent = 'Peak: ' + peakDay + ' (' + peakCount + ' visits)';
+          
+          // Render detailed table
+          const tbody = document.getElementById('visitsBody');
+          if (tbody) {
+            tbody.innerHTML = visits.map(function (v) {
+              var dur = v.durationMs != null ? formatDuration(v.durationMs) : '—';
+              return '<tr data-username="' + escapeHtml(v.username || '') + '"><td>' + escapeHtml(v.username || '(login page)') + '</td><td>' + escapeHtml(v.type || '—') + '</td><td>' + escapeHtml((v.referrer || '').slice(0, 60)) + (v.referrer && v.referrer.length > 60 ? '…' : '') + '</td><td>' + (v.cycle || '—') + '</td><td>' + formatTime(v.timestamp) + '</td><td>' + dur + '</td></tr>';
+            }).join('');
+            applyVisitsFilter();
+          }
+        }
+
+        async function renderStats() {
+          const visits = useApi ? await getPageVisitsAsync() : getPageVisits();
+          const usernames = new Set(visits.map(function (v) { return v.username || '(login page)'; }));
+          var statVisitsEl = document.getElementById('statVisits');
+          if (statVisitsEl) statVisitsEl.textContent = visits.length;
+          var statUsersEl = document.getElementById('statUsers');
+          if (statUsersEl) statUsersEl.textContent = usernames.size;
+          var cycle = useApi ? await getCurrentCycleNoIncrementAsync() : getCurrentCycleNoIncrement();
+          var statCycleEl = document.getElementById('statCycle');
+          if (statCycleEl) statCycleEl.textContent = cycle;
+        }
+
         await renderUsers();
         await renderVisits();
         await renderStats();
@@ -532,215 +742,6 @@
         if (Date.now() >= u.licenseExpiresAt) return { text: 'License: expired', cls: 'expired' };
         var ms = u.licenseExpiresAt - Date.now();
         return { text: 'License: ' + formatLicenseRemaining(ms) + ' remaining (expires ' + formatTime(u.licenseExpiresAt) + ')', cls: 'ok' };
-      }
-
-      async function renderUsers() {
-        const users = useApi ? await getUsersAsync() : getUsers();
-        const ul = document.getElementById('userList');
-        if (!ul) {
-          console.warn('userList element not found');
-          return;
-        }
-        ul.innerHTML = users.map(function (u) {
-          const visits = getPageVisits().filter(function (v) { return v.username === u.username; });
-          const lastVisit = visits.length ? new Date(Math.max.apply(null, visits.map(function (v) { return v.timestamp; }))) : null;
-          const lic = licenseStatus(u);
-          const isSuspended = u.suspended;
-          const isChatBanned = u.chatBanned;
-          const suspensionHtml = isSuspended ? '<div style="background: #3a1a1a; border: 1px solid #5a2a2a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #e66; font-size: 0.85rem;"><strong>⚠ Account Suspended</strong> · ' + escapeHtml(u.suspendReason || 'No reason') + '<br><button type="button" class="unsuspend-user" style="background: #1a4a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Unsuspend</button></div>' : '<button type="button" class="suspend-user" style="background: #3a2a1a; color: #e8c060; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Suspend account</button>';
-          const chatBanHtml = isChatBanned ? '<div style="background: #2a1a3a; border: 1px solid #4a2a5a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #d8a0ff; font-size: 0.85rem;"><strong>🚫 Chat Banned</strong> · ' + escapeHtml(u.chatBanReason || 'No reason') + '<br><button type="button" class="unban-chat" style="background: #1a3a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Lift chat ban</button></div>' : '<button type="button" class="ban-chat" style="background: #3a1a2a; color: #d8a0ff; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Ban from chat</button>';
-          return '<li data-user-id=\"' + escapeHtml(u.id) + '\" class=\"account-row\" style=\"opacity: ' + (isSuspended ? '0.6' : '1') + ';\"><div><span class=\"name\">' + escapeHtml(u.username) + '</span> <a href=\"#\" class=\"open-stats\" data-user-id=\"' + escapeHtml(u.id) + '\" data-username=\"' + escapeHtml(u.username) + '\">Stats &amp; codes</a><span class=\"meta\"> Created ' + formatTime(u.createdAt) + (lastVisit ? ' · Last visit ' + formatTime(lastVisit.getTime()) : '') + '</span><div class=\"license-status ' + lic.cls + '\">' + escapeHtml(lic.text) + '</div><div class=\"license-actions\"><input type=\"number\" min=\"1\" placeholder=\"Days\" value=\"30\" class=\"license-days\" /><button type=\"button\" class=\"add-license\">Add / extend days</button><input type=\"number\" min=\"1\" placeholder=\"Days\" value=\"7\" class=\"license-remove-days\" style=\"width:3.5rem;\" /><button type=\"button\" class=\"remove-days\">Remove days</button><button type=\"button\" class=\"remove-license\">Remove license</button></div>' + suspensionHtml + chatBanHtml + '</div><div><a href=\"#\" data-user=\"' + escapeHtml(u.username) + '\" class=\"view-visits\">Visits</a> <button type=\"button\" data-id=\"' + escapeHtml(u.id) + '\" class=\"delete-user\">Remove</button></div></li>';
-
-        ul.querySelectorAll('.delete-user').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            if (confirm('Remove this account? They will not be able to log in.')) {
-              var id = btn.getAttribute('data-id');
-              if (useApi) await deleteUserAsync(id); else deleteUser(id);
-              await renderUsers();
-              await renderVisits();
-              await renderStats();
-            }
-          });
-        });
-        ul.querySelectorAll('.add-license').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var li = btn.closest('li');
-            var userId = li.getAttribute('data-user-id');
-            var input = li.querySelector('.license-days');
-            var days = parseInt(input.value, 10) || 30;
-            if (days < 1) days = 1;
-            var users = useApi ? await getUsersAsync() : getUsers();
-            var user = users.find(function (u) { return u.id === userId; });
-            if (!user) return;
-            var base = user.licenseExpiresAt != null && user.licenseExpiresAt > Date.now() ? user.licenseExpiresAt : Date.now();
-            var expiresAt = base + days * 24 * 60 * 60 * 1000;
-            if (useApi) await setUserLicenseAsync(userId, expiresAt); else setUserLicense(userId, expiresAt);
-            await renderUsers();
-          });
-        });
-        ul.querySelectorAll('.remove-license').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var li = btn.closest('li');
-            var userId = li.getAttribute('data-user-id');
-            if (useApi) await setUserLicenseAsync(userId, null); else setUserLicense(userId, null);
-            await renderUsers();
-          });
-        });
-        ul.querySelectorAll('.remove-days').forEach(function (btn) {
-          btn.addEventListener('click', async function (e) {
-            e.stopPropagation();
-            var li = btn.closest('li');
-            var userId = li.getAttribute('data-user-id');
-            var input = li.querySelector('.license-remove-days');
-            var days = parseInt(input && input.value, 10) || 7;
-            if (days < 1) days = 1;
-            if (useApi) await removeLicenseDaysAsync(userId, days); else removeLicenseDays(userId, days);
-            await renderUsers();
-          });
-        });
-        ul.querySelectorAll('.open-stats').forEach(function (a) {
-          a.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            openAccountModal(a.getAttribute('data-user-id'), a.getAttribute('data-username'));
-          });
-        });
-        ul.querySelectorAll('.suspend-user').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var li = btn.closest('li');
-            var userId = li.getAttribute('data-user-id');
-            var reason = prompt('Reason for suspension:');
-            if (reason !== null) {
-              if (useApi) await setSuspendedAsync(userId, true, reason); else setSuspended(userId, true, reason);
-              await renderUsers();
-            }
-          });
-        });
-        ul.querySelectorAll('.unsuspend-user').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var li = btn.closest('li');
-            var userId = li.getAttribute('data-user-id');
-            if (useApi) await setSuspendedAsync(userId, false, null); else setSuspended(userId, false, null);
-            await renderUsers();
-          });
-        });
-        ul.querySelectorAll('.ban-chat').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var li = btn.closest('li');
-            var userId = li.getAttribute('data-user-id');
-            var reason = prompt('Reason for chat ban:');
-            if (reason !== null) {
-              if (useApi) await setChatBanAsync(userId, true, reason); else setChatBan(userId, true, reason);
-              await renderUsers();
-            }
-          });
-        });
-        ul.querySelectorAll('.unban-chat').forEach(function (btn) {
-          btn.addEventListener('click', async function () {
-            var li = btn.closest('li');
-            var userId = li.getAttribute('data-user-id');
-            if (useApi) await setChatBanAsync(userId, false, null); else setChatBan(userId, false, null);
-            await renderUsers();
-          });
-        });
-        ul.querySelectorAll('.view-visits').forEach(function (a) {
-          a.addEventListener('click', function (e) {
-            e.preventDefault();
-            var user = a.getAttribute('data-user');
-            var rows = document.querySelectorAll('#visitsBody tr');
-            rows.forEach(function (r) {
-              r.style.display = r.getAttribute('data-username') === user ? '' : 'none';
-            });
-            document.getElementById('filterLabel').textContent = 'Showing: ' + user;
-            document.getElementById('showAllVisits').style.display = 'inline';
-          });
-        });
-        var showAllVisitsEl = document.getElementById('showAllVisits');
-        if (showAllVisitsEl) {
-          showAllVisitsEl.addEventListener('click', function (e) {
-            e.preventDefault();
-            document.querySelectorAll('#visitsBody tr').forEach(function (r) { r.style.display = ''; });
-            document.getElementById('filterLabel').textContent = '';
-            document.getElementById('showAllVisits').style.display = 'none';
-          });
-        }
-
-        // Setup account modal
-        var accountModal = document.getElementById('accountModal');
-        var modalCloseEl = document.getElementById('modalClose');
-        if (modalCloseEl && accountModal) {
-          modalCloseEl.addEventListener('click', function () { accountModal.classList.remove('open'); });
-          accountModal.addEventListener('click', function (e) { if (e.target === accountModal) accountModal.classList.remove('open'); });
-        }
-
-        // Define render functions inside initPanel
-        async function renderVisits() {
-          const raw = useApi ? await getPageVisitsAsync() : getPageVisits();
-          const visits = raw.slice().reverse();
-          
-          // Render chart (visits by day, last 30 days)
-          var visitsByDay = {};
-          var thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-          visits.filter(function (v) { return v.timestamp >= thirtyDaysAgo; }).forEach(function (v) {
-            var d = new Date(v.timestamp);
-            var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            visitsByDay[key] = (visitsByDay[key] || 0) + 1;
-          });
-          
-          // Generate 30-day range starting from 30 days ago to today
-          var days = [];
-          for (var i = 29; i >= 0; i--) {
-            var d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
-            var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-            days.push(key);
-          }
-          
-          var maxCount = Math.max(1, Math.max.apply(null, days.map(function (k) { return visitsByDay[k] || 0; })));
-          var peakDay = days[0];
-          var peakCount = 0;
-          days.forEach(function (k) {
-            var c = visitsByDay[k] || 0;
-            if (c > peakCount) {
-              peakCount = c;
-              peakDay = k;
-            }
-          });
-          
-          var chartHtml = days.map(function (k) {
-            var count = visitsByDay[k] || 0;
-            var h = maxCount > 0 ? (count / maxCount) * 100 : 0;
-            var barColor = count === 0 ? 'rgba(125, 211, 192, 0.2)' : '#7dd3c0';
-            return '<div class="chart-bar-wrap" title="' + k + ': ' + count + ' visit' + (count !== 1 ? 's' : '') + '"><div class="chart-bar" style="height:' + h + '%; background: ' + barColor + '; transition: background 0.2s;"></div><span>' + k.slice(5) + '</span></div>';
-          }).join('');
-          
-          var visitsChartEl = document.getElementById('visitsChart');
-          if (visitsChartEl) visitsChartEl.innerHTML = chartHtml;
-          
-          var visitsPeakEl = document.getElementById('visitsPeakLabel');
-          if (visitsPeakEl) visitsPeakEl.textContent = 'Peak: ' + peakDay + ' (' + peakCount + ' visits)';
-          
-          // Render detailed table
-          const tbody = document.getElementById('visitsBody');
-          if (tbody) {
-            tbody.innerHTML = visits.map(function (v) {
-              var dur = v.durationMs != null ? formatDuration(v.durationMs) : '—';
-              return '<tr data-username="' + escapeHtml(v.username || '') + '"><td>' + escapeHtml(v.username || '(login page)') + '</td><td>' + escapeHtml(v.type || '—') + '</td><td>' + escapeHtml((v.referrer || '').slice(0, 60)) + (v.referrer && v.referrer.length > 60 ? '…' : '') + '</td><td>' + (v.cycle || '—') + '</td><td>' + formatTime(v.timestamp) + '</td><td>' + dur + '</td></tr>';
-            }).join('');
-            applyVisitsFilter();
-          }
-        }
-
-        async function renderStats() {
-          const visits = useApi ? await getPageVisitsAsync() : getPageVisits();
-          const usernames = new Set(visits.map(function (v) { return v.username || '(login page)'; }));
-          var statVisitsEl = document.getElementById('statVisits');
-          if (statVisitsEl) statVisitsEl.textContent = visits.length;
-          var statUsersEl = document.getElementById('statUsers');
-          if (statUsersEl) statUsersEl.textContent = usernames.size;
-          var cycle = useApi ? await getCurrentCycleNoIncrementAsync() : getCurrentCycleNoIncrement();
-          var statCycleEl = document.getElementById('statCycle');
-          if (statCycleEl) statCycleEl.textContent = cycle;
-        }
       }
     })();
   </script>
