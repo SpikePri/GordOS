@@ -71,7 +71,7 @@
             </div>
                   <div class="chat-login-field chat-login-assigned">
                     <label>Assigned Cycle:</label>
-                    <div id="chatAssignedCycle" class="chat-login-input" style="text-align:left;">Will be assigned</div>
+                    <div id="chatAssignedCycle" class="chat-login-input" style="text-align:left;">-</div>
                   </div>
             <div class="chat-login-field">
               <label for="chatLoginPin">PIN:</label>
@@ -386,7 +386,7 @@
 
         // Generate random cycle (1-5)
         const assignedCycle = Math.floor(Math.random() * 5) + 1;
-        if (chatAssignedCycleEl) chatAssignedCycleEl.textContent = 'Cycle ' + assignedCycle;
+        if (chatAssignedCycleEl) chatAssignedCycleEl.textContent = assignedCycle;
 
         // Validate login
         showLoginMessage('Validating...', false);
