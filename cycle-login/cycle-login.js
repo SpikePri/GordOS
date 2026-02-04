@@ -10,22 +10,7 @@ const STORAGE_KEYS = {
   pageVisits: 'cycle_login_pageVisits',
   session: 'cycle_login_session',
   devAuth: 'cycle_login_dev',
-  hwid: 'cycle_login_hwid',
 };
-
-/** Generate or retrieve a unique Hardware ID for this device */
-function getOrGenerateHWID() {
-  let hwid = localStorage.getItem(STORAGE_KEYS.hwid);
-  if (!hwid) {
-    hwid = 'hwid_' + Date.now().toString(36) + Math.random().toString(36).slice(2) + navigator.userAgent.slice(0, 20).replace(/[^a-z0-9]/gi, '');
-    localStorage.setItem(STORAGE_KEYS.hwid, hwid);
-  }
-  return hwid;
-}
-
-function getHWID() {
-  return localStorage.getItem(STORAGE_KEYS.hwid) || '';
-}
 
 function getUsers() {
   try {
@@ -140,31 +125,19 @@ function generateCycleCodes() {
 
 function createUser(username) {
   const users = getUsers();
-  const trimmed = String(username).trim();
-  
-  // Validate username
-  if (trimmed.length < 3) {
-    return { ok: false, error: 'Username must be at least 3 characters' };
-  }
-  
-  // Check if username already exists
-  if (users.some((u) => u.username.toLowerCase() === trimmed.toLowerCase())) {
+  if (users.some((u) => u.username.toLowerCase() === String(username).trim().toLowerCase())) {
     return { ok: false, error: 'Username already exists' };
   }
-  
   const cycleCodes = generateCycleCodes();
-  const hwid = getOrGenerateHWID();
   users.push({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-    username: trimmed,
+    username: String(username).trim(),
     cycleCodes,
     createdAt: Date.now(),
     licenseExpiresAt: null,
     suspended: false,
     suspendedAt: null,
     suspendReason: null,
-    hwid: hwid,
-    chatBanned: false,
   });
   setUsers(users);
   return { ok: true, cycleCodes };
@@ -233,8 +206,7 @@ function bulkAddLicenseDays(days) {
 }
 
 function isLicenseExpired(user) {
-  if (!user) return false;
-  if (user.licenseExpiresAt == null) return false;
+  if (!user || user.licenseExpiresAt == null) return true;
   return Date.now() >= user.licenseExpiresAt;
 }
 
@@ -832,71 +804,54 @@ async function sendChatMessageAsync(username, message) {
   return false;
 }
 
-/** Clear all chat messages (admin only) */
-async function clearAllChatsAsync() {
-  if (useSupabase()) {
-    try {
-      await supabaseFetch('DELETE', '/rest/v1/cycle_chat');
-      return true;
-    } catch (_) {
-      return false;
-    }
+// --- Chat Login Session Management ---
+const CHAT_SESSION_STORAGE = 'cycle_login_chat_sessions';
+
+/** Store a chat login session */
+function saveChatSession(username, cycle, isGuest = false, roomId = null) {
+  const session = {
+    username: username,
+    cycle: cycle,
+    isGuest: isGuest,
+    roomId: roomId,
+    timestamp: Date.now(),
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+  };
+  
+  try {
+    let sessions = JSON.parse(localStorage.getItem(CHAT_SESSION_STORAGE) || '[]');
+    if (!Array.isArray(sessions)) sessions = [];
+    sessions.push(session);
+    localStorage.setItem(CHAT_SESSION_STORAGE, JSON.stringify(sessions));
+    return session.id;
+  } catch {
+    return null;
   }
-  if (getApiUrl()) {
-    try {
-      await apiRequest('DELETE', '/api/chat/clear', null, true);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-  return false;
 }
 
-/** Ban user from chat (admin only) */
-async function setChatBanAsync(userId, banned, reason) {
-  if (useSupabase()) {
-    try {
-      await supabaseFetch('PATCH', '/rest/v1/cycle_users?id=eq.' + encodeURIComponent(userId), {
-        chat_banned: banned,
-        chat_ban_reason: banned ? reason : null,
-        chat_banned_at: banned ? Date.now() : null
-      });
-      return true;
-    } catch (_) {
-      return false;
-    }
+/** Get chat sessions */
+function getChatSessions() {
+  try {
+    const sessions = JSON.parse(localStorage.getItem(CHAT_SESSION_STORAGE) || '[]');
+    return Array.isArray(sessions) ? sessions : [];
+  } catch {
+    return [];
   }
-  if (getApiUrl()) {
-    try {
-      await apiRequest('PATCH', '/api/users/' + encodeURIComponent(userId) + '/chat-ban', { banned, reason }, true);
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-  const users = getUsers();
-  const u = users.find((x) => x.id === userId);
-  if (u) {
-    u.chatBanned = banned;
-    u.chatBanReason = reason;
-    u.chatBannedAt = banned ? Date.now() : null;
-    setUsers(users);
-    return true;
-  }
-  return false;
 }
 
-/** Set chat ban locally */
-function setChatBan(userId, banned, reason) {
-  const users = getUsers();
-  const u = users.find((x) => x.id === userId);
-  if (u) {
-    u.chatBanned = banned;
-    u.chatBanReason = reason;
-    u.chatBannedAt = banned ? Date.now() : null;
-    setUsers(users);
-    return true;
-  }
-  return false;
+/** Get current active chat session */
+function getActiveChatSession() {
+  const sessions = getChatSessions();
+  // Return the most recent session
+  return sessions.length > 0 ? sessions[sessions.length - 1] : null;
+}
+
+/** Clear old chat sessions (older than 1 hour) */
+function clearOldChatSessions() {
+  try {
+    const sessions = getChatSessions();
+    const oneHourAgo = Date.now() - (60 * 60 * 1000);
+    const recent = sessions.filter(s => s.timestamp > oneHourAgo);
+    localStorage.setItem(CHAT_SESSION_STORAGE, JSON.stringify(recent));
+  } catch (_) {}
 }
