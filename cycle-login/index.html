@@ -72,7 +72,7 @@
   </div>
 
   <!-- Chat toggle button (hint) -->
-  <div class="chat-hint">Press <kbd>]</kbd> to open live chat</div>
+  <div class="chat-hint">Press <kbd>]</kbd> to join the conversation</div>
 
   <script src="config.js"></script>
   <script src="cycle-login.js"></script>
@@ -292,13 +292,24 @@
           alert('Please enter a username');
           return;
         }
-        currentUsername = username;
-        chatUsernameBox.style.display = 'none';
-        chatMessageBox.style.display = 'flex';
-        chatInput.focus();
-        updatePresenceAsync(currentUsername);
-        loadChatMessages();
-        loadChatUsers();
+        if (username.length < 3) {
+          alert('Username must be at least 3 characters');
+          return;
+        }
+        // Check if username already exists
+        getChatUsersAsync().then(users => {
+          if (users.includes(username)) {
+            alert('That username is already in use. Please choose another.');
+            return;
+          }
+          currentUsername = username;
+          chatUsernameBox.style.display = 'none';
+          chatMessageBox.style.display = 'flex';
+          chatInput.focus();
+          updatePresenceAsync(currentUsername);
+          loadChatMessages();
+          loadChatUsers();
+        });
       }
 
       chatUsernameBtn.addEventListener('click', setUsername);

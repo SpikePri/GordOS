@@ -10,7 +10,22 @@ const STORAGE_KEYS = {
   pageVisits: 'cycle_login_pageVisits',
   session: 'cycle_login_session',
   devAuth: 'cycle_login_dev',
+  hwid: 'cycle_login_hwid',
 };
+
+/** Generate or retrieve a unique Hardware ID for this device */
+function getOrGenerateHWID() {
+  let hwid = localStorage.getItem(STORAGE_KEYS.hwid);
+  if (!hwid) {
+    hwid = 'hwid_' + Date.now().toString(36) + Math.random().toString(36).slice(2) + navigator.userAgent.slice(0, 20).replace(/[^a-z0-9]/gi, '');
+    localStorage.setItem(STORAGE_KEYS.hwid, hwid);
+  }
+  return hwid;
+}
+
+function getHWID() {
+  return localStorage.getItem(STORAGE_KEYS.hwid) || '';
+}
 
 function getUsers() {
   try {
@@ -125,19 +140,31 @@ function generateCycleCodes() {
 
 function createUser(username) {
   const users = getUsers();
-  if (users.some((u) => u.username.toLowerCase() === String(username).trim().toLowerCase())) {
+  const trimmed = String(username).trim();
+  
+  // Validate username
+  if (trimmed.length < 3) {
+    return { ok: false, error: 'Username must be at least 3 characters' };
+  }
+  
+  // Check if username already exists
+  if (users.some((u) => u.username.toLowerCase() === trimmed.toLowerCase())) {
     return { ok: false, error: 'Username already exists' };
   }
+  
   const cycleCodes = generateCycleCodes();
+  const hwid = getOrGenerateHWID();
   users.push({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2),
-    username: String(username).trim(),
+    username: trimmed,
     cycleCodes,
     createdAt: Date.now(),
     licenseExpiresAt: null,
     suspended: false,
     suspendedAt: null,
     suspendReason: null,
+    hwid: hwid,
+    chatBanned: false,
   });
   setUsers(users);
   return { ok: true, cycleCodes };
@@ -800,6 +827,75 @@ async function sendChatMessageAsync(username, message) {
     } catch (_) {
       return false;
     }
+  }
+  return false;
+}
+
+/** Clear all chat messages (admin only) */
+async function clearAllChatsAsync() {
+  if (useSupabase()) {
+    try {
+      await supabaseFetch('DELETE', '/rest/v1/cycle_chat');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  if (getApiUrl()) {
+    try {
+      await apiRequest('DELETE', '/api/chat/clear', null, true);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  return false;
+}
+
+/** Ban user from chat (admin only) */
+async function setChatBanAsync(userId, banned, reason) {
+  if (useSupabase()) {
+    try {
+      await supabaseFetch('PATCH', '/rest/v1/cycle_users?id=eq.' + encodeURIComponent(userId), {
+        chat_banned: banned,
+        chat_ban_reason: banned ? reason : null,
+        chat_banned_at: banned ? Date.now() : null
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  if (getApiUrl()) {
+    try {
+      await apiRequest('PATCH', '/api/users/' + encodeURIComponent(userId) + '/chat-ban', { banned, reason }, true);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  const users = getUsers();
+  const u = users.find((x) => x.id === userId);
+  if (u) {
+    u.chatBanned = banned;
+    u.chatBanReason = reason;
+    u.chatBannedAt = banned ? Date.now() : null;
+    setUsers(users);
+    return true;
+  }
+  return false;
+}
+
+/** Set chat ban locally */
+function setChatBan(userId, banned, reason) {
+  const users = getUsers();
+  const u = users.find((x) => x.id === userId);
+  if (u) {
+    u.chatBanned = banned;
+    u.chatBanReason = reason;
+    u.chatBannedAt = banned ? Date.now() : null;
+    setUsers(users);
+    return true;
   }
   return false;
 }

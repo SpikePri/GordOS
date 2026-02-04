@@ -157,6 +157,15 @@
     </div>
 
     <section class="section">
+      <h2>Chat Management</h2>
+      <div class="tools-row">
+        <button type="button" id="clearChats" class="tools-btn danger">Clear all chat messages</button>
+        <button type="button" id="exportChats" class="tools-btn">Export chat history (JSON)</button>
+      </div>
+      <div id="chatToolsResult" style="margin-top: 0.5rem; font-size: 0.9rem;"></div>
+    </section>
+
+    <section class="section">
       <h2>Tools</h2>
       <div class="tools-row">
         <input type="text" id="visitsSearch" class="tools-search" placeholder="Search visits (user, type, referrer)..." />
@@ -173,6 +182,20 @@
         <div class="stat"><span class="value" id="statUsers">0</span><span class="label">Users with visits</span></div>
         <div class="stat"><span class="value" id="statCycle">1</span><span class="label">Current cycle</span></div>
       </div>
+      <div style="margin-bottom: 2rem;">
+        <h3 style="font-size: 1rem; color: #888; margin-bottom: 1rem;">Visits by day (last 30 days)</h3>
+        <div id="visitsChartContainer" style="background: #0a0a0a; border: 1px solid #222; border-radius: 8px; padding: 1rem; min-height: 250px;">
+          <div style="display: flex; flex-direction: column; height: 100%;">
+            <div id="visitsChart" style="display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; height: 180px; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #222;"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #666;">
+              <span>30 days ago</span>
+              <span id="visitsPeakLabel" style="color: #7dd3c0; font-weight: 600;"></span>
+              <span>Today</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <h3 style="font-size: 0.95rem; color: #aaa; margin-bottom: 0.75rem;">Recent visits (detailed)</h3>
       <table class="visits-table" id="visitsTable">
         <thead>
           <tr>
@@ -305,6 +328,40 @@
         await renderStats();
         applyVisitsFilter();
 
+        // Chat management handlers
+        document.getElementById('clearChats').addEventListener('click', async function () {
+          if (confirm('Are you sure? This will delete ALL chat messages permanently.')) {
+            var resultEl = document.getElementById('chatToolsResult');
+            try {
+              var success = useApi ? await clearAllChatsAsync() : true;
+              if (success) {
+                resultEl.textContent = 'All chat messages cleared. ✓';
+                resultEl.style.color = '#7dd3c0';
+              } else {
+                resultEl.textContent = 'Failed to clear chats.';
+                resultEl.style.color = '#e66';
+              }
+            } catch (e) {
+              resultEl.textContent = 'Error: ' + (e.message || 'Unknown error');
+              resultEl.style.color = '#e66';
+            }
+          }
+        });
+
+        document.getElementById('exportChats').addEventListener('click', async function () {
+          try {
+            var chats = useApi ? await getChatMessagesAsync() : [];
+            var blob = new Blob([JSON.stringify(chats, null, 2)], { type: 'application/json' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'cycle-login-chats-' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            URL.revokeObjectURL(a.href);
+          } catch (e) {
+            alert('Error exporting chats: ' + (e.message || 'Unknown error'));
+          }
+        });
+
         document.getElementById('visitsSearch').addEventListener('input', applyVisitsFilter);
         document.getElementById('exportVisits').addEventListener('click', async function () {
           var visits = useApi ? await getPageVisitsAsync() : getPageVisits();
@@ -370,9 +427,9 @@
           const lastVisit = visits.length ? new Date(Math.max.apply(null, visits.map(function (v) { return v.timestamp; }))) : null;
           const lic = licenseStatus(u);
           const isSuspended = u.suspended;
-          const suspensionHtml = isSuspended ? '<div style="background: #3a1a1a; border: 1px solid #5a2a2a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #e66; font-size: 0.85rem;"><strong>⚠ Suspended</strong> · ' + escapeHtml(u.suspendReason || 'No reason') + '<br><button type="button" class="unsuspend-user" style="background: #1a4a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Unsuspend</button></div>' : '<button type="button" class="suspend-user" style="background: #3a2a1a; color: #e8c060; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Suspend</button>';
-          return '<li data-user-id="' + escapeHtml(u.id) + '" class="account-row" style="opacity: ' + (isSuspended ? '0.6' : '1') + ';"><div><span class="name">' + escapeHtml(u.username) + '</span> <a href="#" class="open-stats" data-user-id="' + escapeHtml(u.id) + '" data-username="' + escapeHtml(u.username) + '">Stats &amp; codes</a><span class="meta"> Created ' + formatTime(u.createdAt) + (lastVisit ? ' · Last visit ' + formatTime(lastVisit.getTime()) : '') + '</span><div class="license-status ' + lic.cls + '">' + escapeHtml(lic.text) + '</div><div class="license-actions"><input type="number" min="1" placeholder="Days" value="30" class="license-days" /><button type="button" class="add-license">Add / extend days</button><input type="number" min="1" placeholder="Days" value="7" class="license-remove-days" style="width:3.5rem;" /><button type="button" class="remove-days">Remove days</button><button type="button" class="remove-license">Remove license</button></div>' + suspensionHtml + '</div><div><a href="#" data-user="' + escapeHtml(u.username) + '" class="view-visits">Visits</a> <button type="button" data-id="' + escapeHtml(u.id) + '" class="delete-user">Remove</button></div></li>';
-        }).join('') || '<li class="meta">No accounts yet. Create one above.</li>';
+          const isChatBanned = u.chatBanned;
+          const suspensionHtml = isSuspended ? '<div style="background: #3a1a1a; border: 1px solid #5a2a2a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #e66; font-size: 0.85rem;"><strong>⚠ Account Suspended</strong> · ' + escapeHtml(u.suspendReason || 'No reason') + '<br><button type="button" class="unsuspend-user" style="background: #1a4a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Unsuspend</button></div>' : '<button type="button" class="suspend-user" style="background: #3a2a1a; color: #e8c060; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Suspend account</button>';
+          const chatBanHtml = isChatBanned ? '<div style="background: #2a1a3a; border: 1px solid #4a2a5a; border-radius: 6px; padding: 0.5rem; margin-top: 0.35rem; color: #d8a0ff; font-size: 0.85rem;"><strong>🚫 Chat Banned</strong> · ' + escapeHtml(u.chatBanReason || 'No reason') + '<br><button type="button" class="unban-chat" style="background: #1a3a3a; color: #7dd3c0; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;">Lift chat ban</button></div>' : '<button type=\"button\" class=\"ban-chat\" style=\"background: #3a1a2a; color: #d8a0ff; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; cursor: pointer; font-size: 0.75rem; margin-top: 0.35rem;\">Ban from chat</button>';\n          return '<li data-user-id=\"' + escapeHtml(u.id) + '\" class=\"account-row\" style=\"opacity: ' + (isSuspended ? '0.6' : '1') + ';\"><div><span class=\"name\">' + escapeHtml(u.username) + '</span> <a href=\"#\" class=\"open-stats\" data-user-id=\"' + escapeHtml(u.id) + '\" data-username=\"' + escapeHtml(u.username) + '\">Stats &amp; codes</a><span class=\"meta\"> Created ' + formatTime(u.createdAt) + (lastVisit ? ' · Last visit ' + formatTime(lastVisit.getTime()) : '') + '</span><div class=\"license-status ' + lic.cls + '\">' + escapeHtml(lic.text) + '</div><div class=\"license-actions\"><input type=\"number\" min=\"1\" placeholder=\"Days\" value=\"30\" class=\"license-days\" /><button type=\"button\" class=\"add-license\">Add / extend days</button><input type=\"number\" min=\"1\" placeholder=\"Days\" value=\"7\" class=\"license-remove-days\" style=\"width:3.5rem;\" /><button type=\"button\" class=\"remove-days\">Remove days</button><button type=\"button\" class=\"remove-license\">Remove license</button></div>' + suspensionHtml + chatBanHtml + '</div><div><a href=\"#\" data-user=\"' + escapeHtml(u.username) + '\" class=\"view-visits\">Visits</a> <button type=\"button\" data-id=\"' + escapeHtml(u.id) + '\" class=\"delete-user\">Remove</button></div></li>';\n        }).join('') || '<li class=\"meta\">No accounts yet. Create one above.</li>';
 
         ul.querySelectorAll('.delete-user').forEach(function (btn) {
           btn.addEventListener('click', async function () {
@@ -444,6 +501,25 @@
             var li = btn.closest('li');
             var userId = li.getAttribute('data-user-id');
             if (useApi) await setSuspendedAsync(userId, false, null); else setSuspended(userId, false, null);
+            await renderUsers();
+          });
+        });
+        ul.querySelectorAll('.ban-chat').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var li = btn.closest('li');
+            var userId = li.getAttribute('data-user-id');
+            var reason = prompt('Reason for chat ban:');
+            if (reason !== null) {
+              if (useApi) await setChatBanAsync(userId, true, reason); else setChatBan(userId, true, reason);
+              await renderUsers();
+            }
+          });
+        });
+        ul.querySelectorAll('.unban-chat').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            var li = btn.closest('li');
+            var userId = li.getAttribute('data-user-id');
+            if (useApi) await setChatBanAsync(userId, false, null); else setChatBan(userId, false, null);
             await renderUsers();
           });
         });
@@ -527,6 +603,45 @@
       async function renderVisits() {
         const raw = useApi ? await getPageVisitsAsync() : getPageVisits();
         const visits = raw.slice().reverse();
+        
+        // Render chart (visits by day, last 30 days)
+        var visitsByDay = {};
+        var thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        visits.filter(function (v) { return v.timestamp >= thirtyDaysAgo; }).forEach(function (v) {
+          var d = new Date(v.timestamp);
+          var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          visitsByDay[key] = (visitsByDay[key] || 0) + 1;
+        });
+        
+        // Generate 30-day range starting from 30 days ago to today
+        var days = [];
+        for (var i = 29; i >= 0; i--) {
+          var d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+          var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          days.push(key);
+        }
+        
+        var maxCount = Math.max(1, Math.max.apply(null, days.map(function (k) { return visitsByDay[k] || 0; })));
+        var peakDay = days[0];
+        var peakCount = 0;
+        days.forEach(function (k) {
+          var c = visitsByDay[k] || 0;
+          if (c > peakCount) {
+            peakCount = c;
+            peakDay = k;
+          }
+        });
+        
+        var chartHtml = days.map(function (k) {
+          var count = visitsByDay[k] || 0;
+          var h = maxCount > 0 ? (count / maxCount) * 100 : 0;
+          var barColor = count === 0 ? 'rgba(125, 211, 192, 0.2)' : '#7dd3c0';
+          return '<div class="chart-bar-wrap" title="' + k + ': ' + count + ' visit' + (count !== 1 ? 's' : '') + '"><div class="chart-bar" style="height:' + h + '%; background: ' + barColor + '; transition: background 0.2s;"></div><span>' + k.slice(5) + '</span></div>';
+        }).join('');
+        document.getElementById('visitsChart').innerHTML = chartHtml;
+        document.getElementById('visitsPeakLabel').textContent = 'Peak: ' + peakDay + ' (' + peakCount + ' visits)';
+        
+        // Render detailed table
         const tbody = document.getElementById('visitsBody');
         tbody.innerHTML = visits.map(function (v) {
           var dur = v.durationMs != null ? formatDuration(v.durationMs) : '—';
