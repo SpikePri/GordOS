@@ -268,15 +268,20 @@
         } else {
           currentMOTD = localStorage.getItem('cycle_login_motd') || '';
         }
-        document.getElementById('motdInput').value = currentMOTD;
+        var motdInputEl = document.getElementById('motdInput');
+        if (motdInputEl) motdInputEl.value = currentMOTD;
 
         // MOTD save button
-        document.getElementById('saveMOTD').addEventListener('click', async function () {
-          var motd = document.getElementById('motdInput').value.trim();
+        var saveMOTDEl = document.getElementById('saveMOTD');
+        if (saveMOTDEl) saveMOTDEl.addEventListener('click', async function () {
+          var motdEl = document.getElementById('motdInput');
           var resultEl = document.getElementById('motdResult');
+          var motd = motdEl ? motdEl.value.trim() : '';
           if (!motd) {
-            resultEl.textContent = 'Message cannot be empty.';
-            resultEl.className = 'error';
+            if (resultEl) {
+              resultEl.textContent = 'Message cannot be empty.';
+              resultEl.className = 'error';
+            }
             return;
           }
           if (useApi) {
@@ -297,28 +302,34 @@
         });
 
         // MOTD clear button
-        document.getElementById('clearMOTD').addEventListener('click', async function () {
+        var clearMOTDEl = document.getElementById('clearMOTD');
+        if (clearMOTDEl) clearMOTDEl.addEventListener('click', async function () {
           if (confirm('Clear the message of the day?')) {
+            var motdEl = document.getElementById('motdInput');
+            var resultEl = document.getElementById('motdResult');
             if (useApi) {
               try {
                 await setMOTDAsync('');
-                document.getElementById('motdInput').value = '';
-                var resultEl = document.getElementById('motdResult');
-                resultEl.textContent = 'MOTD cleared from all devices.';
-                resultEl.className = '';
-                resultEl.style.color = '#7dd3c0';
+                if (motdEl) motdEl.value = '';
+                if (resultEl) {
+                  resultEl.textContent = 'MOTD cleared from all devices.';
+                  resultEl.className = '';
+                  resultEl.style.color = '#7dd3c0';
+                }
               } catch (e) {
-                var resultEl = document.getElementById('motdResult');
-                resultEl.textContent = 'Error clearing MOTD: ' + (e.message || 'Unknown error');
-                resultEl.className = 'error';
+                if (resultEl) {
+                  resultEl.textContent = 'Error clearing MOTD: ' + (e.message || 'Unknown error');
+                  resultEl.className = 'error';
+                }
               }
             } else {
               localStorage.removeItem('cycle_login_motd');
-              document.getElementById('motdInput').value = '';
-              var resultEl = document.getElementById('motdResult');
-              resultEl.textContent = 'MOTD cleared (local only).';
-              resultEl.className = '';
-              resultEl.style.color = '#7dd3c0';
+              if (motdEl) motdEl.value = '';
+              if (resultEl) {
+                resultEl.textContent = 'MOTD cleared (local only).';
+                resultEl.className = '';
+                resultEl.style.color = '#7dd3c0';
+              }
             }
           }
         });
@@ -329,26 +340,34 @@
         applyVisitsFilter();
 
         // Chat management handlers
-        document.getElementById('clearChats').addEventListener('click', async function () {
+        var clearChatsEl = document.getElementById('clearChats');
+        if (clearChatsEl) clearChatsEl.addEventListener('click', async function () {
           if (confirm('Are you sure? This will delete ALL chat messages permanently.')) {
             var resultEl = document.getElementById('chatToolsResult');
             try {
               var success = useApi ? await clearAllChatsAsync() : true;
               if (success) {
-                resultEl.textContent = 'All chat messages cleared. ✓';
-                resultEl.style.color = '#7dd3c0';
+                if (resultEl) {
+                  resultEl.textContent = 'All chat messages cleared. ✓';
+                  resultEl.style.color = '#7dd3c0';
+                }
               } else {
-                resultEl.textContent = 'Failed to clear chats.';
-                resultEl.style.color = '#e66';
+                if (resultEl) {
+                  resultEl.textContent = 'Failed to clear chats.';
+                  resultEl.style.color = '#e66';
+                }
               }
             } catch (e) {
-              resultEl.textContent = 'Error: ' + (e.message || 'Unknown error');
-              resultEl.style.color = '#e66';
+              if (resultEl) {
+                resultEl.textContent = 'Error: ' + (e.message || 'Unknown error');
+                resultEl.style.color = '#e66';
+              }
             }
           }
         });
 
-        document.getElementById('exportChats').addEventListener('click', async function () {
+        var exportChatsEl = document.getElementById('exportChats');
+        if (exportChatsEl) exportChatsEl.addEventListener('click', async function () {
           try {
             var chats = useApi ? await getChatMessagesAsync() : [];
             var blob = new Blob([JSON.stringify(chats, null, 2)], { type: 'application/json' });
@@ -362,8 +381,11 @@
           }
         });
 
-        document.getElementById('visitsSearch').addEventListener('input', applyVisitsFilter);
-        document.getElementById('exportVisits').addEventListener('click', async function () {
+        var visitsSearchEl = document.getElementById('visitsSearch');
+        if (visitsSearchEl) visitsSearchEl.addEventListener('input', applyVisitsFilter);
+        
+        var exportVisitsEl = document.getElementById('exportVisits');
+        if (exportVisitsEl) exportVisitsEl.addEventListener('click', async function () {
           var visits = useApi ? await getPageVisitsAsync() : getPageVisits();
           var blob = new Blob([JSON.stringify(visits, null, 2)], { type: 'application/json' });
           var a = document.createElement('a');
@@ -372,42 +394,53 @@
           a.click();
           URL.revokeObjectURL(a.href);
         });
-        document.getElementById('resetCycle').addEventListener('click', async function () {
+
+        var resetCycleEl = document.getElementById('resetCycle');
+        if (resetCycleEl) resetCycleEl.addEventListener('click', async function () {
           if (confirm('Reset the cycle counter to 1? Next login page visit will be cycle 1.')) {
             if (useApi) await resetVisitCountAsync(); else resetVisitCount();
             await renderStats();
           }
         });
-        document.getElementById('bulkAddLicense').addEventListener('click', async function () {
+
+        var bulkAddEl = document.getElementById('bulkAddLicense');
+        if (bulkAddEl) bulkAddEl.addEventListener('click', async function () {
           var n = useApi ? await bulkAddLicenseDaysAsync(30) : bulkAddLicenseDays(30);
           alert(n > 0 ? 'Added 30 days to ' + n + ' account(s).' : 'No accounts with active license.');
           await renderUsers();
         });
 
-        document.getElementById('createUser').addEventListener('click', async function () {
+        var createUserEl = document.getElementById('createUser');
+        if (createUserEl) createUserEl.addEventListener('click', async function () {
           const input = document.getElementById('newUsername');
-          const username = input.value.trim();
+          const username = input ? input.value.trim() : '';
           const resultEl = document.getElementById('createResult');
           const warningEl = document.getElementById('createWarning');
           const codesEl = document.getElementById('newCodes');
-          resultEl.textContent = '';
-          warningEl.style.display = 'none';
+          if (resultEl) resultEl.textContent = '';
+          if (warningEl) warningEl.style.display = 'none';
           if (!username) {
-            resultEl.textContent = 'Enter a username.';
-            resultEl.className = 'error';
+            if (resultEl) {
+              resultEl.textContent = 'Enter a username.';
+              resultEl.className = 'error';
+            }
             return;
           }
           const result = useApi ? await createUserAsync(username) : createUser(username);
           if (result.ok) {
-            resultEl.textContent = 'Account created.';
-            resultEl.className = '';
-            codesEl.innerHTML = result.cycleCodes.map(function (c, i) { return '<span>C' + (i + 1) + ': ' + c + '</span>'; }).join('');
-            warningEl.style.display = 'block';
-            input.value = '';
+            if (resultEl) {
+              resultEl.textContent = 'Account created.';
+              resultEl.className = '';
+            }
+            if (codesEl) codesEl.innerHTML = result.cycleCodes.map(function (c, i) { return '<span>C' + (i + 1) + ': ' + c + '</span>'; }).join('');
+            if (warningEl) warningEl.style.display = 'block';
+            if (input) input.value = '';
             await renderUsers();
           } else {
-            resultEl.textContent = result.error || 'Failed.';
-            resultEl.className = 'error';
+            if (resultEl) {
+              resultEl.textContent = result.error || 'Failed.';
+              resultEl.className = 'error';
+            }
           }
         });
       }
