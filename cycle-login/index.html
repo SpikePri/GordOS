@@ -95,7 +95,7 @@
       </div>
 
   <!-- Chat toggle button (hint) -->
-  <div class="chat-hint">Press <kbd>]</kbd> to join the conversation</div>
+  <div class="chat-hint" id="chatHint">Press <kbd>]</kbd> to join the conversation</div>
 
   <script src="config.js"></script>
   <script src="cycle-login.js"></script>
@@ -104,6 +104,11 @@
     document.addEventListener('contextmenu', function(e) {
       e.preventDefault();
       return false;
+    });
+
+    // Show chat window when clicking the hint
+    document.getElementById('chatHint').addEventListener('click', function() {
+      document.getElementById('chatWindow').classList.add('visible');
     });
 
     (function () {

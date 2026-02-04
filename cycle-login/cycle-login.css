@@ -750,9 +750,11 @@ body.cycle-login-gate {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  width: min(98vw, 520px);
-  max-width: 520px;
-  max-height: min(96vh, 800px);
+  width: min(96vw, 420px);
+  max-width: 420px;
+  height: 50vh;
+  max-height: 60vh;
+  min-height: 320px;
   background: rgba(18, 18, 22, 0.97);
   border: 1.5px solid rgba(125, 211, 192, 0.28);
   border-radius: 18px;
@@ -793,19 +795,23 @@ body.cycle-login-gate {
   gap: 0.5rem;
 }
 
-.chat-title {
-  font-weight: 600;
+.chat-hint {
+  position: fixed;
+  bottom: 80px;
+  right: 36px;
+  font-size: 0.95rem;
   color: #7dd3c0;
-  font-size: 1.05rem;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.chat-header-buttons {
-  display: flex;
-  gap: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  background: rgba(18, 18, 22, 0.92);
+  border: 1.5px solid rgba(125, 211, 192, 0.28);
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: auto;
+  z-index: 1001;
+  opacity: 1;
+  transition: opacity 0.2s;
+  animation: hint-fade-in 0.4s ease-out;
+  cursor: pointer;
 }
 
 
