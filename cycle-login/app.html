@@ -30,16 +30,20 @@
         window.location.href = 'index.html';
         return;
       }
-      const user = findUserByUsername(session.username);
-      if (!user || isLicenseExpired(user)) {
+      // Check license from session first, then fallback to user data
+      const licenseExpiresAt = session.licenseExpiresAt != null ? session.licenseExpiresAt : (findUserByUsername(session.username) || {}).licenseExpiresAt;
+      // Only reject if license exists AND is expired
+      const hasLicense = licenseExpiresAt != null;
+      const isExpired = hasLicense && Date.now() >= licenseExpiresAt;
+      if (isExpired) {
         clearSession();
         window.location.href = 'expired.html';
         return;
       }
       const cycle = getCurrentCycleNoIncrement();
-      const remainingMs = getLicenseRemainingMs(user);
+      const remainingMs = licenseExpiresAt != null ? (licenseExpiresAt - Date.now()) : 0;
       document.getElementById('userLabel').textContent = session.username;
-      document.getElementById('licenseRemaining').textContent = 'License: ' + formatLicenseRemaining(remainingMs) + ' remaining';
+      document.getElementById('licenseRemaining').textContent = 'License: ' + formatLicenseRemaining(remainingMs > 0 ? remainingMs : 0) + ' remaining';
       document.getElementById('cycleNum').textContent = cycle;
       addPageVisit({
         username: session.username,

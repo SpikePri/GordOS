@@ -45,8 +45,12 @@
         window.location.replace('cycle-login/index.html');
         return;
       }
-      var user = findUserByUsername(session.username);
-      if (!user || isLicenseExpired(user)) {
+      // Check license from session first, then fallback to user data
+      var licenseExpiresAt = session.licenseExpiresAt != null ? session.licenseExpiresAt : (findUserByUsername(session.username) || {}).licenseExpiresAt;
+      // Only reject if license exists AND is expired
+      var hasLicense = licenseExpiresAt != null;
+      var isExpired = hasLicense && Date.now() >= licenseExpiresAt;
+      if (isExpired) {
         clearSession();
         window.location.replace('cycle-login/expired.html');
         return;
