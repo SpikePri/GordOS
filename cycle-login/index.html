@@ -56,9 +56,17 @@
       </div>
     </div>
     <div id="chatUsernameBox" class="chat-username-box">
-      <div class="chat-username-label">Enter your username:</div>
-      <input type="text" id="chatUsernameInput" placeholder="Enter username to chat" class="chat-username-input" />
-      <button type="button" id="chatUsernameBtn" class="chat-username-btn">Enter</button>
+      <div class="chat-lock-screen" id="chatLockScreen" style="display: none;">
+        <div class="chat-lock-icon">🔒</div>
+        <div class="chat-lock-title">Chat Locked</div>
+        <div class="chat-lock-message">Log in with your cycle code to unlock chat</div>
+      </div>
+      <div class="chat-unlock-content" id="chatUnlockContent">
+        <div class="chat-username-label">Enter your username:</div>
+        <input type="text" id="chatUsernameInput" placeholder="Enter username to chat" class="chat-username-input" />
+        <button type="button" id="chatUsernameBtn" class="chat-username-btn">Enter</button>
+        <button type="button" id="chatUnverifiedBtn" class="chat-unverified-btn">Open Unverified Chat</button>
+      </div>
     </div>
     <div class="chat-users" id="chatUsersList"></div>
     <div class="chat-messages" id="chatMessages"></div>
@@ -78,6 +86,12 @@
   <script src="config.js"></script>
   <script src="cycle-login.js"></script>
   <script>
+    // Disable right-click on login page
+    document.addEventListener('contextmenu', function(e) {
+      e.preventDefault();
+      return false;
+    });
+
     (function () {
       const usernameEl = document.getElementById('username');
       const pinEl = document.getElementById('pin');
@@ -176,9 +190,12 @@
           submitBtn.classList.add('success');
           messageEl.textContent = 'Access granted ✓';
           messageEl.className = 'message success';
-          if (typeof window.initChat === 'function') {
-            window.initChat(username);
+          
+          // Initialize chat with license as username
+          if (typeof window.initChatWithLicense === 'function') {
+            window.initChatWithLicense(username, licenseExpiresAt);
           }
+          
           setTimeout(function () { window.location.href = '../index.html'; }, 500);
           return;
         }
@@ -269,60 +286,67 @@
     (function() {
       const chatWindow = document.getElementById('chatWindow');
       const chatUsernameBox = document.getElementById('chatUsernameBox');
+      const chatLockScreen = document.getElementById('chatLockScreen');
+      const chatUnlockContent = document.getElementById('chatUnlockContent');
       const chatUsernameInput = document.getElementById('chatUsernameInput');
       const chatUsernameBtn = document.getElementById('chatUsernameBtn');
+      const chatUnverifiedBtn = document.getElementById('chatUnverifiedBtn');
       const chatMessageBox = document.getElementById('chatMessageBox');
       const chatInput = document.getElementById('chatInput');
       const chatSendBtn = document.getElementById('chatSendBtn');
       const chatCloseBtn = document.getElementById('chatCloseBtn');
       const chatMessages = document.getElementById('chatMessages');
       const chatUsersList = document.getElementById('chatUsersList');
-      const chatSettingsBtn = document.getElementById('chatSettingsBtn');
       const chatImageBtn = document.getElementById('chatImageBtn');
       const chatImageInput = document.getElementById('chatImageInput');
+      
       let currentUsername = null;
+      let currentLicense = null;
+      let isVerified = false;
+      let isUnverified = false;
       let dragOffsetX = 0, dragOffsetY = 0;
       let lastMessageId = 0;
       let unreadCount = 0;
       let chatOpen = false;
 
-      // Set username when entering chat
-      function setUsername() {
-        const username = chatUsernameInput.value.trim();
-        if (!username) {
-          alert('Please enter a username');
-          chatUsernameInput.focus();
-          return;
-        }
-        if (username.length < 3) {
-          alert('Username must be at least 3 characters long');
-          chatUsernameInput.focus();
-          return;
-        }
-        // Check if username already exists
-        getChatUsersAsync().then(users => {
-          if (users.includes(username)) {
-            alert('That username is already in use. Please choose another.');
-            chatUsernameInput.focus();
-            return;
-          }
-          currentUsername = username;
-          chatUsernameBox.style.display = 'none';
-          chatMessageBox.style.display = 'flex';
-          chatInput.focus();
-          updatePresenceAsync(currentUsername);
-          loadChatMessages();
-          loadChatUsers();
-        });
+      // Show lock screen on chat open if not logged in
+      function showChatLocked() {
+        chatLockScreen.style.display = 'flex';
+        chatUnlockContent.classList.add('hidden');
       }
 
-      chatUsernameBtn.addEventListener('click', setUsername);
-      chatUsernameInput.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          setUsername();
-        }
-      });
+      // Unlock chat with animation
+      function unlockChat(username, license, verified = true) {
+        currentUsername = username;
+        currentLicense = license;
+        isVerified = verified;
+        
+        // Show check animation
+        const checkEl = document.createElement('div');
+        checkEl.className = 'chat-unlock-check';
+        checkEl.textContent = '✓';
+        chatLockScreen.appendChild(checkEl);
+        
+        // Fade out lock screen
+        setTimeout(() => {
+          chatLockScreen.classList.add('unlock');
+          setTimeout(() => {
+            chatLockScreen.style.display = 'none';
+            chatLockScreen.classList.remove('unlock');
+            chatLockScreen.innerHTML = '<div class="chat-lock-icon">🔒</div><div class="chat-lock-title">Chat Locked</div><div class="chat-lock-message">Log in with your cycle code to unlock chat</div>';
+            chatMessageBox.style.display = 'flex';
+            chatInput.focus();
+            updatePresenceAsync(currentUsername);
+            loadChatMessages();
+            loadChatUsers();
+          }, 500);
+        }, 600);
+      }
+
+      // Initialize chat when user logs in (called from login)
+      window.initChatWithLicense = function(username, license) {
+        unlockChat(username, license, true);
+      };
 
       function updateOnlineCount(users) {
         const onlineCount = users.length;
@@ -345,7 +369,10 @@
           e.preventDefault();
           chatWindow.classList.toggle('visible');
           chatOpen = chatWindow.classList.contains('visible');
-          if (chatOpen) {
+          if (chatOpen && !currentUsername) {
+            showChatLocked();
+          }
+          if (chatOpen && currentUsername) {
             unreadCount = 0;
             showNotificationBadge(0);
             updatePresenceAsync(currentUsername);
@@ -380,15 +407,6 @@
         }
       });
 
-      // Settings: reset username and chat session
-      chatSettingsBtn.addEventListener('click', function() {
-        currentUsername = null;
-        chatUsernameInput.value = '';
-        chatUsernameBox.style.display = 'flex';
-        chatMessageBox.style.display = 'none';
-        // Optionally clear chat session data here
-      });
-
       // Image upload
       chatImageBtn.addEventListener('click', function() {
         chatImageInput.click();
@@ -399,7 +417,6 @@
         const reader = new FileReader();
         reader.onload = function(e) {
           const base64 = e.target.result;
-          // Send image as a chat message (base64 string)
           sendChatMessageAsync(currentUsername, '[image]' + base64).then(() => {
             loadChatMessages();
             updatePresenceAsync(currentUsername);
@@ -457,7 +474,6 @@
           loadChatMessages();
           loadChatUsers();
         } else {
-          // If chat is closed, check for new messages
           getChatMessagesAsync().then(msgs => {
             if (msgs.length > 0) {
               unreadCount = msgs.length;
@@ -494,12 +510,10 @@
         return text.replace(/[&<>"']/g, function(m) { return map[m]; });
       }
 
-      // Expose for external use
-      window.initChat = function(username) {
-        currentUsername = username;
-        chatUsernameBox.style.display = 'none';
-        chatMessageBox.style.display = 'flex';
-      };
+      // Unverified chat button
+      chatUnverifiedBtn.addEventListener('click', function() {
+        unlockChat('unverified_user_' + Date.now(), null, false);
+      });
     })();
   </script>
   <script>
