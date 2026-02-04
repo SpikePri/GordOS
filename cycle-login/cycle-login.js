@@ -233,7 +233,8 @@ function bulkAddLicenseDays(days) {
 }
 
 function isLicenseExpired(user) {
-  if (!user || user.licenseExpiresAt == null) return true;
+  if (!user) return false;
+  if (user.licenseExpiresAt == null) return false;
   return Date.now() >= user.licenseExpiresAt;
 }
 
