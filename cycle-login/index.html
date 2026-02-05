@@ -58,10 +58,10 @@
       
       <!-- Chat Login Screen -->
       <div id="chatLoginScreen" class="chat-login-screen">
-        <div class="chat-login-content login-pop" id="loginContent">
+        <div class="chat-login-content" id="loginContent">
           <div class="chat-login-icon">🔐</div>
-          <h2 class="typewriter" id="typewriterTitle">Chat Login</h2>
-          <p class="chat-login-subtitle typewriter" id="typewriterSubtitle">Log in to access the chat</p>
+          <h2 id="typewriterTitle">Chat Login</h2>
+          <p class="chat-login-subtitle" id="typewriterSubtitle">Log in to access the chat</p>
           
           <!-- Cycle-based login form -->
           <div class="chat-login-form">
@@ -130,15 +130,6 @@
       else showChatHint();
     });
     observer.observe(chatWindow, { attributes: true, attributeFilter: ['class'] });
-
-    // Typewriter and pop animation for login
-    window.addEventListener('DOMContentLoaded', function() {
-      setTimeout(function() {
-        document.getElementById('loginContent').classList.add('login-pop');
-        document.getElementById('typewriterTitle').classList.add('typewriter');
-        document.getElementById('typewriterSubtitle').classList.add('typewriter');
-      }, 100);
-    });
 
     (function () {
       const usernameEl = document.getElementById('username');
@@ -421,23 +412,14 @@
           return;
         }
 
-        // Assign a random cycle (1-5) each login
-        const assignedCycle = Math.floor(Math.random() * 5) + 1;
-        if (chatAssignedCycleEl) chatAssignedCycleEl.textContent = assignedCycle;
-    // Typewriter effect for input fields as you type
-    function typewriterInputEffect(input) {
-      let lastValue = '';
-      input.addEventListener('input', function() {
-        const val = input.value;
-        if (val.length > lastValue.length) {
-          input.classList.add('typewriter-input');
-          setTimeout(() => input.classList.remove('typewriter-input'), 180);
+        // Get assigned cycle (already displayed)
+        let assignedCycle = 1;
+        try {
+          const cycleText = chatAssignedCycleEl.textContent.trim();
+          assignedCycle = parseInt(cycleText, 10) || Math.floor(Math.random() * 5) + 1;
+        } catch (e) {
+          assignedCycle = Math.floor(Math.random() * 5) + 1;
         }
-        lastValue = val;
-      });
-    }
-    typewriterInputEffect(document.getElementById('chatLoginUsername'));
-    typewriterInputEffect(document.getElementById('chatLoginPin'));
 
         // Validate login
         showLoginMessage('Validating...', false);
