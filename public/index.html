@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GordOS</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <main>
+    <section id="loginView" class="card">
+      <h1>GordOS</h1>
+      <p id="loginHint" class="muted">A private page. We'll email a code to your school address.</p>
+      <form id="emailForm" class="stack">
+        <input id="loginEmail" type="email" placeholder="name@graniteschools.org" autocomplete="email" autocapitalize="off" required aria-label="School email">
+        <button class="btn primary">Send code</button>
+      </form>
+      <form id="codeForm" class="stack" hidden>
+        <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" required aria-label="Sign-in code">
+        <button class="btn primary">Sign in</button>
+        <button type="button" id="restart" class="btn quiet">Use another email</button>
+      </form>
+      <p class="fine">Not an official school website.</p>
+    </section>
+
+    <section id="homeView" class="card" hidden>
+      <h1>Welcome</h1>
+      <p id="who" class="muted"></p>
+      <button id="viewDoc" class="btn primary">View document</button>
+      <button id="manage" class="btn" hidden>Manage users</button>
+      <button class="btn quiet signOut">Sign out</button>
+    </section>
+
+    <section id="deniedView" class="card" hidden>
+      <h1>No access yet</h1>
+      <p id="deniedWho" class="muted"></p>
+      <button class="btn signOut">Use another account</button>
+    </section>
+
+    <section id="usersView" class="card wide" hidden>
+      <header><h2>Manage users</h2><button class="btn quiet back">Back</button></header>
+      <form id="addForm">
+        <input id="email" type="email" placeholder="name@graniteschools.org" autocomplete="off" autocapitalize="off" required aria-label="Email to add">
+        <button class="btn primary">Add</button>
+      </form>
+      <ul id="list"></ul>
+    </section>
+
+    <section id="docView" class="card doc" hidden>
+      <header><h2>Document</h2><button class="btn quiet back">Back</button></header>
+      <div id="docBody"></div>
+    </section>
+
+    <p id="status" role="status"></p>
+  </main>
+
+  <script src="stars.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
