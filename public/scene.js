@@ -32,7 +32,7 @@
       vec2 r = vec2(fbm(p * 1.5 + 3. * q + vec2(1.7, 9.2) + t * 1.4), fbm(p * 1.5 + 3. * q + vec2(8.3, 2.8) - t));
       float f = fbm(p * 1.5 + 3. * r);
 
-      vec3 red = vec3(.95, .10, .22), purple = vec3(.50, .12, .95), blue = vec3(.10, .32, 1.);
+      vec3 red = vec3(1.0, .10, .19), purple = vec3(.30, .025, .065), blue = vec3(.12, .018, .03);
       vec3 col = mix(blue, purple, smoothstep(.2, .75, q.x));
       col = mix(col, red, smoothstep(.4, .95, r.y) * .95);
       float dens = smoothstep(.28, .98, f);
