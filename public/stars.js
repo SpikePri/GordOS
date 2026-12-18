@@ -17,7 +17,7 @@
     }));
     embers = Array.from({ length: Math.round(w / 45) }, () => ({
       x: rand(0, w), y: rand(0, h), r: rand(1.5, 4.5), a: rand(0.08, 0.28), v: rand(6, 20), p: rand(0, 6.3),
-      hue: [350, 280, 225][Math.floor(rand(0, 3))],
+      hue: [350, 2, 342][Math.floor(rand(0, 3))],
     }));
     if (still) draw(0, 0);
   }
