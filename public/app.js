@@ -321,6 +321,24 @@
   async function loadScriptModule(url) {
     return import(url);
   }
+  function loadClassicScript(url) {
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector(`script[data-gordos-src="${url}"]`);
+      if (existing?.dataset.loaded === 'true') return resolve();
+      if (existing) {
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', () => reject(new Error('Could not load script.')), { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = url;
+      script.async = true;
+      script.dataset.gordosSrc = url;
+      script.onload = () => { script.dataset.loaded = 'true'; resolve(); };
+      script.onerror = () => { script.remove(); reject(new Error('Could not load script.')); };
+      document.head.appendChild(script);
+    });
+  }
   async function extractAttachment(file) {
     const ext = file.name.split('.').pop().toLowerCase();
     if (!allowedExtensions.has(ext)) throw new Error(`${file.name}: this file type isn't supported yet.`);
@@ -336,8 +354,32 @@
       } finally { await worker.terminate(); }
     }
     if (ext === 'pdf') {
-      const pdfjs = await loadScriptModule('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
-      pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+      const pdfSources = [
+        {
+          library: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+          worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+        },
+        {
+          library: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+          worker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+        },
+      ];
+      let pdfjs = window.pdfjsLib;
+      let workerUrl = '';
+      if (!pdfjs) {
+        let lastError;
+        for (const source of pdfSources) {
+          try {
+            await loadClassicScript(source.library);
+            pdfjs = window.pdfjsLib;
+            if (pdfjs) { workerUrl = source.worker; break; }
+          } catch (error) { lastError = error; }
+        }
+        if (!pdfjs) throw new Error('PDF reader could not load. Check your connection and try again.');
+      } else {
+        workerUrl = pdfSources[0].worker;
+      }
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
       const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
       let text = '';
       for (let page = 1; page <= Math.min(pdf.numPages, 35); page++) {
