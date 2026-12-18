@@ -166,21 +166,17 @@
       const link = event.target.closest?.('a[href]');
       if (!link) return;
       const raw = link.getAttribute('href') || '';
-      if (raw.startsWith('#')) {
-        event.preventDefault();
-        page.getElementById(raw.slice(1))?.scrollIntoView();
-        return;
-      }
+      if (raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('tel:')) return;
       let url;
-      try { url = new URL(raw, page.baseURI); } catch { event.preventDefault(); return; }
-      // Google's export wraps links in a redirect; embed the real destination.
+      try { url = new URL(raw, page.baseURI); } catch { return; }
+      // Unwrap Google's redirect URLs, then open every web link in a new tab.
       if (url.hostname === 'www.google.com' && url.pathname === '/url' && url.searchParams.get('q')) {
-        try { url = new URL(url.searchParams.get('q')); } catch { /* keep redirect URL */ }
+        try { url = new URL(url.searchParams.get('q')); } catch { /* keep original link */ }
       }
-      if (url.protocol === 'mailto:') return;
-      if (!['https:', 'http:'].includes(url.protocol)) { event.preventDefault(); return; }
-      event.preventDefault();
-      showEmbeddedLink(url, (link.textContent || '').trim());
+      if (!['https:', 'http:'].includes(url.protocol)) return;
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
     }, true);
   }
 
