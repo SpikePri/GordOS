@@ -32,7 +32,7 @@ async function sendCode(email) {
     'If you did not request this code, you can safely ignore this email.',
     '',
     'GordOS Security',
-  ].join('\\n');
+  ].join('\n');
 
   const html = `<!doctype html>
 <html lang="en">
@@ -97,7 +97,7 @@ export default handler(async (req, res) => {
     return res.status(200).json({ ok: true });
   }
   const code = String(req.body.code).trim();
-  if (!/^\\d{6}$/.test(code) || !(await rpc('verify_code', { p_email: email, p_hash: hashCode(email, code) }))) {
+  if (!/^\d{6}$/.test(code) || !(await rpc('verify_code', { p_email: email, p_hash: hashCode(email, code) }))) {
     throw new HttpError(401, 'Wrong or expired code.');
   }
   res.setHeader('Set-Cookie', await sessionCookie(email));
