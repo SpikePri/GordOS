@@ -67,6 +67,28 @@
         </div>
       </form>
 
+      <div class="support-entry">
+        <button type="button" id="helpBtn" class="text-action">Need access? <span>Contact support ↗</span></button>
+      </div>
+      <section id="supportPanel" class="support-panel" hidden aria-labelledby="supportTitle">
+        <div class="support-heading">
+          <div><span class="eyebrow"><i></i> ACCESS REQUEST</span><h2 id="supportTitle">Request access</h2></div>
+          <button type="button" id="closeSupport" class="support-close" aria-label="Close support form">×</button>
+        </div>
+        <p class="support-copy">Send an access request to the GordOS administrator. You'll hear back if access is approved.</p>
+        <form id="supportForm" class="stack support-form">
+          <label class="input-label" for="supportName">FULL NAME</label>
+          <label class="field"><input id="supportName" type="text" maxlength="80" autocomplete="name" placeholder="Your name" required></label>
+          <label class="input-label" for="supportEmail">SCHOOL EMAIL</label>
+          <label class="field"><input id="supportEmail" type="email" maxlength="254" autocomplete="email" autocapitalize="off" placeholder="you@graniteschools.org" required></label>
+          <label class="input-label" for="supportReason">WHY DO YOU NEED ACCESS? <span>(OPTIONAL)</span></label>
+          <label class="field"><textarea id="supportReason" maxlength="400" rows="3" placeholder="A short note…"></textarea></label>
+          <label class="support-trap" aria-hidden="true">Leave this field empty<input id="supportWebsite" type="text" tabindex="-1" autocomplete="off"></label>
+          <button class="btn primary"><span>Send access request</span><span class="btn-arrow" aria-hidden="true">↗</span></button>
+        </form>
+        <p class="support-privacy">Your details are sent privately to the administrator for this access request. They are not displayed on the site.</p>
+      </section>
+
       <div class="card-foot">
         <span><i></i> ENCRYPTED SESSION</span>
         <span>AUTHORIZED USERS ONLY</span>
