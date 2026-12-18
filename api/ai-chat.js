@@ -25,8 +25,7 @@ export default handler(async (req, res) => {
       temperature: 0.7,
       top_p: 0.95,
       max_tokens: 2048,
-      stream: true,
-      extra_body: { chat_template_kwargs: { enable_thinking: false } }
+      stream: true
     })
   });
   if (!upstream.ok) {
