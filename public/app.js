@@ -442,7 +442,7 @@
       let received = '';
       reply.textContent = '';
       const consumeEvent = raw => {
-        for (const line of raw.split(/\\r?\\n/)) {
+        for (const line of raw.split(/\r?\n/)) {
           if (!line.startsWith('data:')) continue;
           const payload = line.slice(5).trim();
           if (!payload || payload === '[DONE]') continue;
@@ -458,7 +458,7 @@
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split(/\\r?\\n\\r?\\n/);
+        const events = buffer.split(/\r?\n\r?\n/);
         buffer = events.pop() || '';
         for (const raw of events) consumeEvent(raw);
         if (received) { reply.textContent = received; aiMessages.scrollTop = aiMessages.scrollHeight; }
