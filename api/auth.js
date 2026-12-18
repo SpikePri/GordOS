@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { handler, HttpError, db, roleOf, signedInEmail, cleanEmail, newCode, hashCode, sessionCookie, clearCookie } from '../lib/core.js';
+import { handler, HttpError, db, logEvent, roleOf, signedInEmail, cleanEmail, newCode, hashCode, sessionCookie, clearCookie } from '../lib/core.js';
 
 const rpc = (name, args) => db(`rpc/${name}`, { method: 'POST', body: JSON.stringify(args) });
 
@@ -40,5 +40,6 @@ export default handler(async (req, res) => {
     throw new HttpError(401, 'Wrong or expired code.');
   }
   res.setHeader('Set-Cookie', await sessionCookie(email));
+  await logEvent(email, 'login');
   res.status(200).json({ email, role: await roleOf(email) });
 });

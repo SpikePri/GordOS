@@ -1,10 +1,13 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const views = ['login', 'home', 'denied', 'users', 'doc'];
+  const views = ['login', 'home', 'denied', 'users', 'dev', 'doc'];
+  let pinger, refresher;
   const status = (text = '') => { $('#status').textContent = text; };
   const show = (name) => {
+    document.body.dataset.view = name;
     views.forEach((v) => { $(`#${v}View`).hidden = v !== name; });
-    if (name !== 'doc') $('#docBody').replaceChildren();
+    if (name !== 'doc') { $('#docBody').replaceChildren(); clearInterval(pinger); }
+    if (name !== 'dev') clearInterval(refresher);
     status();
   };
   async function api(path, method = 'GET', body) {
@@ -42,6 +45,116 @@
     if (!users.length) $('#list').textContent = 'No one added yet.';
   }
 
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const ago = (iso) => {
+    if (!iso) return 'never';
+    const s = Math.max(0, (Date.now() - new Date(iso)) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+    return `${Math.floor(s / 86400)}d ago`;
+  };
+
+  async function loadDev() {
+    try {
+      const d = await api('/api/stats');
+      const me = $('#who').textContent;
+      const online = new Set(d.online);
+      $('#liveTag').classList.remove('off');
+      $('#liveText').textContent = 'Live';
+      $('#tOnline').textContent = online.size;
+      $('#tLogins24').textContent = d.totals.logins24;
+      $('#tViews24').textContent = d.totals.views24;
+      $('#tActive7').textContent = d.totals.active7;
+      $('#totals').textContent = `${d.totals.logins} sign-ins · ${d.totals.views} views all time`;
+
+      const peak = Math.max(1, ...d.days.flatMap((x) => [x.logins, x.views]));
+      $('#chart').replaceChildren(...d.days.map((x) => {
+        const day = el('div', 'day');
+        day.title = `${x.day}: ${x.logins} sign-ins, ${x.views} views`;
+        const bars = el('div', 'bars');
+        for (const [cls, n] of [['a', x.logins], ['b', x.views]]) {
+          const bar = el('i', cls);
+          bar.style.height = `${(n / peak) * 100}%`;
+          bars.append(bar);
+        }
+        day.append(bars, el('small', '', x.day.slice(8)));
+        return day;
+      }));
+
+      $('#people').replaceChildren(...d.users.map((u) => {
+        const row = el('div', 'person');
+        const who = el('div', 'who');
+        who.append(el('span', online.has(u.email) ? 'dot on' : 'dot'), el('span', '', u.email));
+        if (u.email === me) who.append(el('span', 'tag', 'you'));
+        else if (!u.allowed) who.append(el('span', 'tag', 'removed'));
+        row.append(who,
+          el('div', 'seen', online.has(u.email) ? 'online now' : ago(u.last_seen)),
+          el('div', 'stats', `${u.logins} sign-ins · ${u.views} views · ${Math.round(u.pings / 2)} min reading`));
+        return row;
+      }));
+      if (!d.users.length) $('#people').textContent = 'No one yet.';
+
+      const names = { login: 'sign-in', doc_view: 'viewed doc' };
+      $('#recent').replaceChildren(...d.recent.map((r) => {
+        const li = el('li');
+        li.append(el('span', `kind ${r.kind}`, names[r.kind] || r.kind), el('span', '', r.email), el('span', 'when', ago(r.at)));
+        return li;
+      }));
+      if (!d.recent.length) $('#recent').textContent = 'Nothing yet.';
+    } catch (e) {
+      $('#liveTag').classList.add('off');
+      $('#liveText').textContent = 'Offline';
+      if (e.status === 403) throw e;
+    }
+  }
+
+  // Links must open in a new tab: most sites refuse to load inside a frame.
+  function openLinksOutside(page) {
+    for (const link of page.querySelectorAll('a[href]')) {
+      const raw = link.getAttribute('href');
+      if (raw.startsWith('#')) {
+        link.onclick = (e) => { e.preventDefault(); page.getElementById(raw.slice(1))?.scrollIntoView(); };
+        continue;
+      }
+      let url;
+      try { url = new URL(raw); } catch { link.removeAttribute('href'); continue; }
+      // Google's export wraps links in a redirect; go to the real address.
+      if (url.hostname === 'www.google.com' && url.pathname === '/url' && url.searchParams.get('q')) {
+        try { url = new URL(url.searchParams.get('q')); } catch { /* keep the redirect */ }
+      }
+      if (!['https:', 'http:', 'mailto:'].includes(url.protocol)) { link.removeAttribute('href'); continue; }
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+  }
+
+  // The viewer's email across the page, so a screenshot shows who took it.
+  function watermark() {
+    const text = $('#who').textContent.replace(/[<>&]/g, '');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="340" height="200"><text x="170" y="100" text-anchor="middle" transform="rotate(-28 170 100)" font-family="sans-serif" font-size="15" fill="#000" fill-opacity=".13">${text}</text></svg>`;
+    const mark = document.createElement('div');
+    mark.className = 'watermark';
+    mark.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    return mark;
+  }
+
+  // Hide the document while another window or tab is in front.
+  const veil = (on) => $('#docBody').classList.toggle('veiled', on);
+  addEventListener('blur', () => setTimeout(() => veil(!document.hasFocus()), 0));
+  addEventListener('focus', () => veil(false));
+  document.addEventListener('visibilitychange', () => veil(document.hidden));
+  $('#docBody').addEventListener('click', () => veil(false));
+  addEventListener('keydown', (e) => {
+    if (!$('#docView').hidden && (e.ctrlKey || e.metaKey) && ['p', 's'].includes(e.key.toLowerCase())) e.preventDefault();
+  });
+
   async function openDoc() {
     status('Loading…');
     const doc = await api('/api/doc');
@@ -49,19 +162,22 @@
     frame.title = 'Document';
     if (doc.html) {
       // Scripts stay disabled; same-origin only lets this page block copy and right-click.
-      frame.sandbox = 'allow-same-origin';
+      frame.sandbox = 'allow-same-origin allow-popups allow-popups-to-escape-sandbox';
       frame.onload = () => {
+        openLinksOutside(frame.contentDocument);
         for (const type of ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart']) {
           frame.contentDocument.addEventListener(type, (e) => e.preventDefault());
         }
       };
       frame.srcdoc = doc.html + '<style>body{margin:0 auto!important;padding:24px!important;max-width:100%!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}img{max-width:100%}@media print{body{display:none}}</style>';
     } else {
-      frame.sandbox = 'allow-scripts allow-same-origin';
+      frame.sandbox = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
       frame.src = doc.url;
     }
     show('doc');
-    $('#docBody').replaceChildren(frame);
+    $('#docBody').replaceChildren(frame, watermark());
+    // Reading time: one ping per 30 seconds while this window is in front.
+    pinger = setInterval(() => { if (document.hasFocus() && !document.hidden) api('/api/doc', 'POST').catch(() => {}); }, 30000);
   }
 
   function enter(me) {
@@ -70,7 +186,7 @@
       return show('denied');
     }
     $('#who').textContent = me.email;
-    $('#manage').hidden = me.role !== 'admin';
+    $('#manage').hidden = $('#dev').hidden = me.role !== 'admin';
     show('home');
   }
 
@@ -78,6 +194,7 @@
     $('#emailForm').hidden = false;
     $('#codeForm').hidden = true;
     $('#code').value = '';
+    window.redrawCode?.();
     status();
   }
 
@@ -86,6 +203,7 @@
     $('#emailForm').hidden = true;
     $('#codeForm').hidden = false;
     status('If that email has access, a code is on its way.');
+    $('#code').focus();
   });
   $('#codeForm').onsubmit = run(async () => {
     const me = await api('/api/auth', 'POST', { email: $('#loginEmail').value, code: $('#code').value });
@@ -95,6 +213,11 @@
   $('#restart').onclick = resetLogin;
 
   $('#viewDoc').onclick = run(openDoc);
+  $('#dev').onclick = run(async () => {
+    show('dev');
+    await loadDev();
+    refresher = setInterval(loadDev, 15000);
+  });
   $('#manage').onclick = run(async () => { show('users'); await loadUsers(); });
   document.querySelectorAll('.back').forEach((b) => { b.onclick = () => show('home'); });
   document.querySelectorAll('.signOut').forEach((b) => {

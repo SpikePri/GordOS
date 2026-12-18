@@ -47,3 +47,61 @@ end $$;
 
 revoke execute on function public.request_code(text, text), public.verify_code(text, text) from public, anon, authenticated;
 grant execute on function public.request_code(text, text), public.verify_code(text, text) to service_role;
+
+-- Usage tracking for the dev panel.
+create table if not exists public.usage_events (
+  id bigint generated always as identity primary key,
+  email text not null,
+  kind text not null,
+  at timestamptz not null default now()
+);
+create index if not exists usage_events_at on public.usage_events (at desc);
+alter table public.usage_events enable row level security;
+
+create or replace function public.usage_summary()
+returns json language sql stable set search_path = public as $$
+  with people as (
+    select email, true as allowed from doc_allowed
+    union
+    select distinct email, false from usage_events
+      where kind in ('login', 'doc_view') and email not in (select email from doc_allowed)
+  )
+  select json_build_object(
+    'totals', (select json_build_object(
+        'logins', count(*) filter (where kind = 'login'),
+        'views', count(*) filter (where kind = 'doc_view'),
+        'logins24', count(*) filter (where kind = 'login' and at > now() - interval '24 hours'),
+        'views24', count(*) filter (where kind = 'doc_view' and at > now() - interval '24 hours'),
+        'active7', count(distinct email) filter (where kind in ('login', 'doc_view') and at > now() - interval '7 days'))
+      from usage_events),
+    'online', (select coalesce(json_agg(distinct email), '[]') from usage_events
+      where kind in ('doc_view', 'doc_ping') and at > now() - interval '90 seconds'),
+    'days', (select coalesce(json_agg(d order by d.day), '[]') from (
+      select g::date as day,
+        count(e.id) filter (where e.kind = 'login') as logins,
+        count(e.id) filter (where e.kind = 'doc_view') as views
+      from generate_series(current_date - 13, current_date, interval '1 day') g
+      left join usage_events e on e.at::date = g::date
+      group by g) d),
+    'users', (select coalesce(json_agg(u), '[]') from (
+      select p.email, p.allowed,
+        count(e.id) filter (where e.kind = 'login') as logins,
+        count(e.id) filter (where e.kind = 'doc_view') as views,
+        count(e.id) filter (where e.kind = 'doc_ping') as pings,
+        max(e.at) filter (where e.kind = 'login') as last_login,
+        max(e.at) as last_seen
+      from people p left join usage_events e on e.email = p.email
+      group by p.email, p.allowed
+      order by max(e.at) desc nulls last) u),
+    'recent', (select coalesce(json_agg(r), '[]') from (
+      select email, kind, at from usage_events where kind <> 'doc_ping' order by at desc limit 30) r)
+  );
+$$;
+
+-- Pings come every 30 seconds while the document is open; keep 90 days.
+create or replace function public.prune_usage() returns void language sql set search_path = public as $$
+  delete from usage_events where at < now() - interval '90 days';
+$$;
+
+revoke execute on function public.usage_summary(), public.prune_usage() from public, anon, authenticated;
+grant execute on function public.usage_summary(), public.prune_usage() to service_role;

@@ -17,6 +17,11 @@ Never commit keys or the JSON file.
 If school sharing rules block the service account, set `DOC_EMBED_URL` to the doc's File > Share > Publish to web embed link instead.
 Anyone who obtains that link can open it without signing in.
 
+## Dev panel
+
+Signed in as `ADMIN_EMAIL`, the home screen shows **Dev panel**: who is online, sign-ins and document views per day,
+reading time per person and recent activity. It is stored in the `usage_events` table (rows older than 90 days are cleared).
+
 ## Limits
 
 - Copy, right-click and printing are blocked as a deterrent only. Screenshots, retyping and browser developer tools still work.

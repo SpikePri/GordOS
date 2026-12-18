@@ -5,53 +5,86 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>GordOS</title>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="aurora" aria-hidden="true"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
 
   <main>
     <section id="loginView" class="card">
-      <h1>GordOS</h1>
-      <p id="loginHint" class="muted">A private page. We'll email a code to your school address.</p>
+      <h1 class="rgb-text">GordOS</h1>
+      <p id="loginHint" class="muted" data-type="A private page. We'll email a code to your school address."></p>
       <form id="emailForm" class="stack">
-        <input id="loginEmail" type="email" placeholder="name@graniteschools.org" autocomplete="email" autocapitalize="off" required aria-label="School email">
+        <label class="field"><input id="loginEmail" type="email" placeholder="name@graniteschools.org" autocomplete="email" autocapitalize="off" required aria-label="School email"></label>
         <button class="btn primary">Send code</button>
       </form>
       <form id="codeForm" class="stack" hidden>
-        <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code" required aria-label="Sign-in code">
+        <div class="codebox">
+          <div class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required aria-label="6-digit sign-in code">
+        </div>
         <button class="btn primary">Sign in</button>
+        <div class="spam">
+          <p>No code? Check your <strong>junk / spam</strong> folder.</p>
+          <div class="row">
+            <a class="btn" href="https://outlook.office.com/mail/junkemail" target="_blank" rel="noopener noreferrer">School junk</a>
+            <a class="btn" href="https://mail.google.com/mail/u/0/#spam" target="_blank" rel="noopener noreferrer">Gmail spam</a>
+          </div>
+        </div>
         <button type="button" id="restart" class="btn quiet">Use another email</button>
       </form>
       <p class="fine">Not an official school website.</p>
     </section>
 
     <section id="homeView" class="card" hidden>
-      <h1>Welcome</h1>
+      <h1 class="rgb-text">Welcome</h1>
       <p id="who" class="muted"></p>
       <button id="viewDoc" class="btn primary">View document</button>
+      <button id="dev" class="btn" hidden>Dev panel</button>
       <button id="manage" class="btn" hidden>Manage users</button>
       <button class="btn quiet signOut">Sign out</button>
     </section>
 
     <section id="deniedView" class="card" hidden>
-      <h1>No access yet</h1>
+      <h1 class="rgb-text">No access yet</h1>
       <p id="deniedWho" class="muted"></p>
       <button class="btn signOut">Use another account</button>
     </section>
 
     <section id="usersView" class="card wide" hidden>
-      <header><h2>Manage users</h2><button class="btn quiet back">Back</button></header>
+      <header><h2 class="rgb-text">Manage users</h2><button class="btn quiet back">Back</button></header>
       <form id="addForm">
-        <input id="email" type="email" placeholder="name@graniteschools.org" autocomplete="off" autocapitalize="off" required aria-label="Email to add">
+        <label class="field"><input id="email" type="email" placeholder="name@graniteschools.org" autocomplete="off" autocapitalize="off" required aria-label="Email to add"></label>
         <button class="btn primary">Add</button>
       </form>
       <ul id="list"></ul>
     </section>
 
+    <section id="devView" class="card dev" hidden>
+      <header>
+        <h2 class="rgb-text">Dev panel</h2>
+        <span id="liveTag" class="live"><i></i><span id="liveText">Live</span></span>
+        <button class="btn quiet back">Back</button>
+      </header>
+      <div class="tiles">
+        <div class="tile"><b id="tOnline">0</b><span>Online now</span></div>
+        <div class="tile"><b id="tLogins24">0</b><span>Sign-ins 24h</span></div>
+        <div class="tile"><b id="tViews24">0</b><span>Doc views 24h</span></div>
+        <div class="tile"><b id="tActive7">0</b><span>Active 7 days</span></div>
+      </div>
+      <h3>Last 14 days</h3>
+      <div id="chart" class="chart" role="img" aria-label="Sign-ins and document views per day"></div>
+      <p class="legend"><span class="k a"></span>Sign-ins <span class="k b"></span>Doc views <span id="totals"></span></p>
+      <h3>People</h3>
+      <div id="people" class="people"></div>
+      <h3>Recent activity</h3>
+      <ul id="recent" class="recent"></ul>
+    </section>
+
     <section id="docView" class="card doc" hidden>
-      <header><h2>Document</h2><button class="btn quiet back">Back</button></header>
+      <header><h2 class="rgb-text">Document</h2><button class="btn quiet back">Back</button></header>
       <div id="docBody"></div>
     </section>
 
@@ -59,6 +92,7 @@
   </main>
 
   <script src="stars.js"></script>
+  <script src="typing.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

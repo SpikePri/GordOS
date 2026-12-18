@@ -23,7 +23,7 @@
     meteors.push({
       x: rand(w * 0.2, w * 1.35), y: rand(-h * 0.15, h * 0.35),
       speed: 280 + 520 * depth, length: 70 + 190 * depth, width: 0.6 + 1.5 * depth,
-      alpha: 0.35 + 0.65 * depth, age: 0, life: rand(1, 1.9),
+      alpha: 0.35 + 0.65 * depth, hue: Math.floor(rand(0, 360)), age: 0, life: rand(1, 1.9),
     });
   }
 
@@ -31,7 +31,7 @@
     ctx.clearRect(0, 0, w, h);
     for (const s of stars) {
       ctx.globalAlpha = s.a * (0.75 + 0.25 * Math.sin(t * s.s + s.p));
-      ctx.fillStyle = '#e9ecff';
+      ctx.fillStyle = '#dfe6ff';
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.3); ctx.fill();
     }
     ctx.lineCap = 'round';
@@ -40,9 +40,9 @@
       const fade = Math.max(0, Math.sin(Math.PI * Math.min(m.age / m.life, 1)));
       const tx = m.x - dx * m.length, ty = m.y - dy * m.length;
       const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
-      g.addColorStop(0, 'rgba(255,250,238,1)');
-      g.addColorStop(0.25, 'rgba(217,194,154,.55)');
-      g.addColorStop(1, 'rgba(150,160,220,0)');
+      g.addColorStop(0, '#fff');
+      g.addColorStop(0.2, `hsla(${m.hue},100%,68%,.8)`);
+      g.addColorStop(1, `hsla(${(m.hue + 60) % 360},100%,60%,0)`);
       ctx.globalAlpha = fade * m.alpha;
       ctx.strokeStyle = g; ctx.lineWidth = m.width;
       ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(tx, ty); ctx.stroke();
