@@ -2,6 +2,7 @@ import { handler, HttpError, cleanEmail } from '../lib/core.js';
 
 const recent = new Map();
 const COOLDOWN_MS = 60_000;
+// ntfy priority 5 is the highest (urgent) notification level.
 
 export default handler(async (req, res) => {
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
