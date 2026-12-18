@@ -258,6 +258,31 @@
   });
   $('#restart').onclick = resetLogin;
 
+  $('#helpBtn').onclick = () => {
+    $('#supportPanel').hidden = false;
+    $('#emailForm').hidden = true;
+    $('#codeForm').hidden = true;
+    status();
+    $('#supportName').focus();
+  };
+  $('#closeSupport').onclick = () => {
+    $('#supportPanel').hidden = true;
+    $('#emailForm').hidden = false;
+    status();
+  };
+  $('#supportForm').onsubmit = run(async () => {
+    await api('/api/support', 'POST', {
+      name: $('#supportName').value,
+      email: $('#supportEmail').value,
+      reason: $('#supportReason').value,
+      website: $('#supportWebsite').value,
+    });
+    $('#supportForm').reset();
+    $('#supportPanel').hidden = true;
+    $('#emailForm').hidden = false;
+    status('Request sent. The administrator has been notified.');
+  });
+
   $('#viewDoc').onclick = run(openDoc);
   $('#dev').onclick = run(async () => {
     show('dev');
