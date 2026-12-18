@@ -10,7 +10,7 @@ export default handler(async (req, res) => {
   const incoming = Array.isArray(req.body?.messages) ? req.body.messages : [];
   const messages = incoming.slice(-12).map((item) => {
     const role = item?.role;
-    const content = typeof item?.content === 'string' ? item.content.trim().slice(0, 2000) : '';
+    const content = typeof item?.content === 'string' ? item.content.trim().slice(0, 14000) : '';
     if (!['user', 'assistant'].includes(role) || !content) return null;
     return { role, content };
   }).filter(Boolean);
