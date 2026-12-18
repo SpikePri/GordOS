@@ -13,8 +13,20 @@ async function sendCode(email) {
   }
   const code = newCode();
   // Admin codes bypass the viewer throttle; only the configured admin role reaches this RPC.
-  const requestFn = role === 'admin' ? 'request_admin_code' : 'request_code';
-  if (!(await rpc(requestFn, { p_email: email, p_hash: hashCode(email, code) }))) {
+  const payload = { p_email: email, p_hash: hashCode(email, code) };
+  let accepted;
+  if (role === 'admin') {
+    try {
+      accepted = await rpc('request_admin_code', payload);
+    } catch (error) {
+      // Keep admin login working if the optional bypass RPC has not been applied yet.
+      console.error('Admin code bypass RPC failed; falling back to the standard code request.', error);
+      accepted = await rpc('request_code', payload);
+    }
+  } else {
+    accepted = await rpc('request_code', payload);
+  }
+  if (!accepted) {
     throw new HttpError(429, 'A code was requested too recently or the hourly limit was reached. Please try again later.');
   }
 
