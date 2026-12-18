@@ -4,7 +4,7 @@
   const root = document.documentElement;
   const ruler = document.createElement('canvas').getContext('2d');
   // Only reds, purples and blues, in an order that glides between them.
-  const PALETTE = [350, 330, 300, 275, 255, 235, 220, 245, 270, 310];
+  const PALETTE = [350, 354, 2, 6, 345, 338, 355, 4, 348, 358];
   let step = 0, hue = PALETTE[0];
 
   const bump = () => { step++; hue = PALETTE[step % PALETTE.length]; root.style.setProperty('--h', hue); return step; };
