@@ -105,3 +105,24 @@ $$;
 
 revoke execute on function public.usage_summary(), public.prune_usage() from public, anon, authenticated;
 grant execute on function public.usage_summary(), public.prune_usage() to service_role;
+
+
+-- Admin-only code requests bypass the per-email sending throttle.
+-- The API calls this only after roleOf() confirms the configured ADMIN_EMAIL.
+create or replace function public.request_admin_code(p_email text, p_hash text)
+returns boolean language plpgsql set search_path = public as $$
+begin
+  insert into login_codes as c (email, code_hash, expires_at, tries, sent_at, window_start, sends)
+  values (p_email, p_hash, now() + interval '10 minutes', 0, now(), now(), 1)
+  on conflict (email) do update set
+    code_hash = excluded.code_hash,
+    expires_at = excluded.expires_at,
+    tries = 0,
+    sent_at = now(),
+    window_start = now(),
+    sends = 1;
+  return true;
+end $$;
+
+revoke execute on function public.request_admin_code(text, text) from public, anon, authenticated;
+grant execute on function public.request_admin_code(text, text) to service_role;
