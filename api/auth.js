@@ -30,13 +30,6 @@ async function sendCode(email) {
     throw new HttpError(429, 'A code was requested too recently or the hourly limit was reached. Please try again later.');
   }
 
-  const transporter = nodemailer.createTransport({
-    host,
-    port: 465,
-    secure: true,
-    auth: { user, pass },
-  });
-
   const text = [
     'GordOS sign-in verification',
     '',
@@ -85,13 +78,48 @@ async function sendCode(email) {
   </body>
 </html>`;
 
-  await transporter.sendMail({
-    from: `GordOS <${user}>`,
-    to: email,
-    subject: 'Your GordOS sign-in code',
-    text,
-    html,
-  });
+  const smtpPorts = process.env.SMTP_PORT
+    ? [Number(process.env.SMTP_PORT)]
+    : host === 'smtp.gmail.com' ? [465, 587] : [465];
+  let delivered = false;
+  let lastSmtpError;
+  for (const port of smtpPorts) {
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+      connectionTimeout: 12000,
+      greetingTimeout: 12000,
+      socketTimeout: 20000,
+    });
+    try {
+      await transporter.sendMail({
+        from: `GordOS <${user}>`,
+        to: email,
+        subject: 'Your GordOS sign-in code',
+        text,
+        html,
+      });
+      console.info('GordOS SMTP delivery succeeded', { host, port });
+      delivered = true;
+      break;
+    } catch (error) {
+      lastSmtpError = error;
+      console.error('GordOS SMTP delivery failed', {
+        host,
+        port,
+        code: error?.code || 'UNKNOWN',
+        responseCode: error?.responseCode || null,
+        command: error?.command || null,
+        message: String(error?.message || 'Unknown SMTP error').slice(0, 240),
+      });
+    }
+  }
+  if (!delivered) {
+    const code = lastSmtpError?.code || 'UNKNOWN';
+    throw new HttpError(502, `Email delivery failed (${code}). The sign-in code was not sent; SMTP connection or authentication needs attention.`);
+  }
 }
 
 export default handler(async (req, res) => {
