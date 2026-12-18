@@ -11,8 +11,9 @@ async function sendCode(email) {
     throw new HttpError(403, 'This email does not have access to GordOS.');
   }
   const code = newCode();
-  // False means a code was sent too recently or too often.
-  if (!(await rpc('request_code', { p_email: email, p_hash: hashCode(email, code) }))) {
+  // Admin codes bypass the viewer throttle; only the configured admin role reaches this RPC.
+  const requestFn = (await roleOf(email)) === 'admin' ? 'request_admin_code' : 'request_code';
+  if (!(await rpc(requestFn, { p_email: email, p_hash: hashCode(email, code) }))) {
     throw new HttpError(429, 'A code was requested too recently or the hourly limit was reached. Please try again later.');
   }
 
