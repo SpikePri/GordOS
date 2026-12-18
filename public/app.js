@@ -124,12 +124,12 @@
   function googleEmbedURL(url) {
     const host = url.hostname.toLowerCase();
     let match;
-    if (host === 'docs.google.com' && (match = url.pathname.match(/^\\/(document|presentation|spreadsheets)\\/d\\/([\\w-]+)/))) {
+    if (host === 'docs.google.com' && (match = url.pathname.match(/^\/(document|presentation|spreadsheets)\/d\/([\w-]+)/))) {
       const [, kind, id] = match;
       const view = kind === 'presentation' ? 'embed' : kind === 'spreadsheets' ? 'preview' : 'preview';
       return new URL(`https://docs.google.com/${kind}/d/${id}/${view}`);
     }
-    if ((host === 'drive.google.com' || host === 'docs.google.com') && (match = url.pathname.match(/\\/(?:file|document)\\/d\\/([\\w-]+)/))) {
+    if ((host === 'drive.google.com' || host === 'docs.google.com') && (match = url.pathname.match(/\/(?:file|document)\/d\/([\w-]+)/))) {
       return new URL(`https://drive.google.com/file/d/${match[1]}/preview`);
     }
     return url;
