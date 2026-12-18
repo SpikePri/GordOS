@@ -361,7 +361,7 @@
     if (ext === 'pptx') {
       const JSZip = (await loadScriptModule('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
       const zip = await JSZip.loadAsync(await file.arrayBuffer());
-      const slideNames = Object.keys(zip.files).filter(name => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(name)).sort();
+      const slideNames = Object.keys(zip.files).filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name)).sort();
       let text = '';
       for (const name of slideNames) {
         const xml = new DOMParser().parseFromString(await zip.file(name).async('text'), 'application/xml');
