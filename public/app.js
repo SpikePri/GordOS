@@ -288,55 +288,128 @@
   const aiFiles = [];
   const fileInput = $('#aiFileInput');
   const attachmentList = $('#aiAttachments');
+  const MAX_FILES = 4;
+  const MAX_FILE_SIZE = 10 * 1024 * 1024;
+  const MAX_EXTRACTED = 12000;
+  const allowedExtensions = new Set(['pdf','docx','txt','md','csv','json','html','css','js','ts','py','xml','yaml','yml','log','xlsx','pptx','png','jpg','jpeg','webp','gif']);
+
   function addAiMessage(role, content) {
     const node = el('div', `ai-message ${role}`, content);
     aiMessages.append(node);
     aiMessages.scrollTop = aiMessages.scrollHeight;
     return node;
   }
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  }
   function renderAttachments() {
     attachmentList.replaceChildren(...aiFiles.map((file, index) => {
-      const chip = el('span', 'ai-file-chip', `▤ ${file.name}`);
-      const remove = el('button', '', '×');
-      remove.type = 'button'; remove.setAttribute('aria-label', `Remove ${file.name}`);
+      const chip = el('div', 'ai-file-chip');
+      const icon = el('span', 'ai-file-icon', file.kind === 'image' ? '▧' : '▤');
+      const meta = el('span', 'ai-file-meta');
+      meta.append(el('b', '', file.name), el('small', '', `${formatBytes(file.size)} · ${file.kind === 'image' ? 'Image · OCR ready' : 'Ready to send'}`));
+      const remove = el('button', 'ai-file-remove', '×');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', `Remove ${file.name}`);
       remove.onclick = () => { aiFiles.splice(index, 1); renderAttachments(); };
-      chip.append(remove); return chip;
+      chip.append(icon, meta, remove);
+      return chip;
     }));
   }
+  async function loadScriptModule(url) {
+    return import(url);
+  }
   async function extractAttachment(file) {
-    if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name} is over the 5 MB limit.`);
     const ext = file.name.split('.').pop().toLowerCase();
+    if (!allowedExtensions.has(ext)) throw new Error(`${file.name}: this file type isn't supported yet.`);
+    if (file.size > MAX_FILE_SIZE) throw new Error(`${file.name} is over the 10 MB limit.`);
+    if (['png','jpg','jpeg','webp','gif'].includes(ext)) {
+      const tesseract = await loadScriptModule('https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.esm.min.js');
+      const worker = await tesseract.createWorker('eng');
+      try {
+        const result = await worker.recognize(file);
+        const text = result.data.text.trim();
+        if (!text) throw new Error('No readable text was found in this image.');
+        return { content: `[Image OCR text from ${file.name}]\\n${text.slice(0, MAX_EXTRACTED)}`, kind: 'image' };
+      } finally { await worker.terminate(); }
+    }
     if (ext === 'pdf') {
-      const pdfjs = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+      const pdfjs = await loadScriptModule('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
       pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
       const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
       let text = '';
-      for (let page = 1; page <= Math.min(pdf.numPages, 30); page++) {
-        const content = await (await pdf.getPage(page)).getTextContent();
-        text += content.items.map(item => item.str || '').join(' ') + '\\n';
-        if (text.length >= 12000) break;
+      for (let page = 1; page <= Math.min(pdf.numPages, 35); page++) {
+        const pageText = await (await pdf.getPage(page)).getTextContent();
+        text += pageText.items.map(item => item.str || '').join(' ') + '\\n';
+        if (text.length >= MAX_EXTRACTED) break;
       }
-      return text.slice(0, 12000);
+      return { content: text.slice(0, MAX_EXTRACTED), kind: 'document' };
     }
-    if (['txt','md','csv','json','html','css','js','ts','py','xml','yaml','yml','log'].includes(ext)) {
-      return (await file.text()).slice(0, 12000);
+    if (ext === 'docx') {
+      const mammoth = await loadScriptModule('https://cdn.jsdelivr.net/npm/mammoth@1.9.0/+esm');
+      const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      return { content: result.value.slice(0, MAX_EXTRACTED), kind: 'document' };
     }
-    throw new Error(`${file.name}: unsupported file type.`);
+    if (ext === 'xlsx') {
+      const XLSX = await loadScriptModule('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/+esm');
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const sheets = workbook.SheetNames.map(name => `[Sheet: ${name}]\\n${XLSX.utils.sheet_to_csv(workbook.Sheets[name])}`).join('\\n\\n');
+      return { content: sheets.slice(0, MAX_EXTRACTED), kind: 'document' };
+    }
+    if (ext === 'pptx') {
+      const JSZip = (await loadScriptModule('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
+      const zip = await JSZip.loadAsync(await file.arrayBuffer());
+      const slideNames = Object.keys(zip.files).filter(name => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(name)).sort();
+      let text = '';
+      for (const name of slideNames) {
+        const xml = new DOMParser().parseFromString(await zip.file(name).async('text'), 'application/xml');
+        text += [...xml.getElementsByTagName('a:t')].map(node => node.textContent).join(' ') + '\\n';
+        if (text.length >= MAX_EXTRACTED) break;
+      }
+      return { content: text.slice(0, MAX_EXTRACTED), kind: 'document' };
+    }
+    return { content: (await file.text()).slice(0, MAX_EXTRACTED), kind: 'document' };
+  }
+  async function addFiles(files) {
+    for (const file of Array.from(files || [])) {
+      if (aiFiles.length >= MAX_FILES) { status('You can attach up to 4 files per message.'); break; }
+      if (aiFiles.some(item => item.name === file.name && item.size === file.size)) continue;
+      status(`Reading ${file.name}…`);
+      try {
+        const extracted = await extractAttachment(file);
+        if (!extracted.content.trim()) throw new Error(`${file.name} has no extractable text.`);
+        aiFiles.push({ name: file.name, size: file.size, content: extracted.content, kind: extracted.kind });
+        renderAttachments();
+        status();
+      } catch (error) {
+        status(error.message || `Couldn't read ${file.name}.`);
+      }
+    }
+    renderAttachments();
   }
   $('#aiAttach').onclick = () => fileInput.click();
-  fileInput.onchange = async () => {
-    for (const file of Array.from(fileInput.files || [])) {
-      if (aiFiles.length >= 4) { status('You can attach up to 4 files per message.'); break; }
-      try {
-        const content = await extractAttachment(file);
-        if (!content.trim()) throw new Error(`${file.name} has no extractable text.`);
-        aiFiles.push({ name: file.name, content });
-      } catch (error) { status(error.message); }
-    }
-    fileInput.value = '';
-    renderAttachments();
-  };
-  $('#aiForm').onsubmit = async (event) => {
+  fileInput.onchange = async () => { await addFiles(fileInput.files); fileInput.value = ''; };
+  $('#aiInput').addEventListener('paste', async event => {
+    const pasted = [...(event.clipboardData?.items || [])]
+      .filter(item => item.kind === 'file')
+      .map(item => item.getAsFile()).filter(Boolean);
+    if (pasted.length) { event.preventDefault(); await addFiles(pasted); }
+  });
+  $('#aiForm').addEventListener('dragover', event => {
+    event.preventDefault();
+    $('#aiForm').classList.add('drag-over');
+  });
+  $('#aiForm').addEventListener('dragleave', event => {
+    if (!$('#aiForm').contains(event.relatedTarget)) $('#aiForm').classList.remove('drag-over');
+  });
+  $('#aiForm').addEventListener('drop', async event => {
+    event.preventDefault();
+    $('#aiForm').classList.remove('drag-over');
+    await addFiles(event.dataTransfer?.files);
+  });
+  $('#aiForm').onsubmit = async event => {
     event.preventDefault();
     const input = $('#aiInput');
     const button = $('#aiForm button[type="submit"]');
@@ -351,7 +424,7 @@
     addAiMessage('user', display);
     aiHistory.push({ role: 'user', content: message });
     button.disabled = true;
-    const reply = addAiMessage('assistant', '');
+    const reply = addAiMessage('assistant', 'Thinking…');
     try {
       const response = await fetch('/api/ai-chat', {
         method: 'POST',
@@ -360,33 +433,46 @@
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'The assistant is unavailable right now.');
+        throw new Error(data.error || `Assistant request failed (${response.status}).`);
       }
       if (!response.body) throw new Error('Streaming is not supported by this browser.');
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let received = '';
+      reply.textContent = '';
+      const consumeEvent = raw => {
+        for (const line of raw.split(/\\r?\\n/)) {
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const data = JSON.parse(payload);
+            const delta = data.choices?.[0]?.delta?.content;
+            if (typeof delta === 'string' && delta) received += delta;
+            else if (Array.isArray(delta)) received += delta.map(part => part.text || '').join('');
+          } catch { /* Ignore non-JSON SSE comments and partial events. */ }
+        }
+      };
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\\n');
-        buffer = lines.pop() || '';
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue;
-          const payload = line.slice(6);
-          if (payload === '[DONE]') continue;
-          try {
-            const data = JSON.parse(payload);
-            const text = data.choices?.[0]?.delta?.content;
-            if (text) { reply.textContent += text; aiMessages.scrollTop = aiMessages.scrollHeight; }
-          } catch { /* ignore incomplete event */ }
-        }
+        const events = buffer.split(/\\r?\\n\\r?\\n/);
+        buffer = events.pop() || '';
+        for (const raw of events) consumeEvent(raw);
+        if (received) { reply.textContent = received; aiMessages.scrollTop = aiMessages.scrollHeight; }
       }
-      if (!reply.textContent) reply.textContent = 'I did not receive a response. Please try again.';
-      else aiHistory.push({ role: 'assistant', content: reply.textContent });
+      buffer += decoder.decode();
+      if (buffer.trim()) consumeEvent(buffer);
+      if (received) {
+        reply.textContent = received;
+        aiHistory.push({ role: 'assistant', content: received });
+      } else {
+        throw new Error('The AI service connected but returned an empty response. Please try again.');
+      }
     } catch (error) {
-      reply.textContent = error.message;
+      reply.textContent = error.message || 'I could not get a response. Please try again.';
       reply.classList.add('error');
       aiHistory.pop();
     } finally {
