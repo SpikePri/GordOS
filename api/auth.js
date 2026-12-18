@@ -105,7 +105,7 @@ export default handler(async (req, res) => {
   }
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
 
-  const email = cleanEmail(req.body?.email);
+  const email = cleanEmail(req.body?.email, { allowExternal: true });
   if (req.body?.code === undefined) {
     await sendCode(email);
     return res.status(200).json({ ok: true });
