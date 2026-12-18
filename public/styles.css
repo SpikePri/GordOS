@@ -159,3 +159,23 @@ h2 { font-size: 22px; font-weight: 600; }
   .embedded-toolbar .btn { padding:0 10px; font-size:11px; }
   #docBody iframe.embedded-link-frame { height:68dvh; }
 }
+
+
+/* Login support request */
+.support-entry { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); }
+.text-action { border:0; background:none; color:var(--muted); font:500 13px 'Space Grotesk',system-ui,sans-serif; cursor:pointer; }
+.text-action span { color:#b8a5ff; }
+.text-action:hover { color:var(--text); }
+.support-panel { margin-top:18px; padding:20px; border:1px solid rgba(160,130,255,.24); border-radius:16px; background:linear-gradient(145deg,rgba(23,19,43,.9),rgba(8,10,22,.96)); text-align:left; box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 12px 36px rgba(0,0,0,.24); }
+.support-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.support-heading h2 { margin-top:7px; }
+.support-close { width:34px; height:34px; border:1px solid var(--line); border-radius:10px; color:var(--muted); background:rgba(255,255,255,.04); font-size:22px; cursor:pointer; }
+.support-copy,.support-privacy { color:var(--muted); font-size:12px; line-height:1.6; margin:10px 0 16px; }
+.support-form { gap:8px!important; }
+.support-form .input-label { margin-top:4px; }
+.support-form .input-label span { color:#707795; font-size:10px; }
+.support-form textarea { position:relative; z-index:1; width:100%; min-height:82px; padding:12px 14px; resize:vertical; font:500 14px 'Space Grotesk',system-ui,sans-serif; color:var(--text); background:#0a0c18; border:1px solid var(--line); border-radius:12px; outline:none; }
+.support-form textarea:focus { border-color:#9271ff; }
+.support-privacy { margin:12px 0 0; font-size:11px; }
+.support-trap { position:absolute!important; width:1px!important; height:1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; }
+@media(max-width:480px) { .support-panel { padding:16px; } }
