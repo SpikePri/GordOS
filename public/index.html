@@ -3,81 +3,129 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>GordOS</title>
+  <meta name="theme-color" content="#09090f">
+  <meta name="description" content="GordOS — a private, secure document portal.">
+  <title>GordOS — Private Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="aurora" aria-hidden="true"></div>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
   <canvas id="scene" aria-hidden="true"></canvas>
   <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="streak" aria-hidden="true"></div>
   <div class="film" aria-hidden="true"></div>
 
   <main>
-    <section id="loginView" class="card">
-      <h1 class="rgb-text">GordOS</h1>
+    <div class="topline" aria-hidden="true">
+      <a class="wordmark" href="#" tabindex="-1">
+        <span class="brand-mark">G</span>
+        <span class="brand-name">GORD<span>OS</span><small>PRIVATE NETWORK</small></span>
+      </a>
+      <span class="topline-status"><i></i> PRIVATE ENVIRONMENT</span>
+    </div>
+
+    <section id="loginView" class="card login-card">
+      <div class="card-top">
+        <span class="eyebrow"><i></i> AUTHENTICATION REQUIRED</span>
+        <span class="lock-mark" aria-label="Secure access">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/><path d="M12 14.5v2"/></svg>
+        </span>
+      </div>
+      <h1>Access your<br><span>workspace.</span></h1>
       <p id="loginHint" class="muted" data-type="A private page. We'll email a code to your school address."></p>
+
       <form id="emailForm" class="stack">
-        <label class="field"><input id="loginEmail" type="email" placeholder="name@graniteschools.org" autocomplete="email" autocapitalize="off" required aria-label="School email"></label>
-        <button class="btn primary">Send code</button>
+        <label class="input-label" for="loginEmail">SCHOOL EMAIL</label>
+        <label class="field">
+          <span class="field-icon" aria-hidden="true">@</span>
+          <input id="loginEmail" type="email" placeholder="name@graniteschools.org" autocomplete="email" autocapitalize="off" required aria-label="School email">
+        </label>
+        <button class="btn primary"><span>Continue securely</span><span class="btn-arrow" aria-hidden="true">↗</span></button>
       </form>
+
       <form id="codeForm" class="stack" hidden>
+        <label class="input-label" for="code">6-DIGIT VERIFICATION CODE</label>
         <div class="codebox">
           <div class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required aria-label="6-digit sign-in code">
         </div>
-        <button class="btn primary">Sign in</button>
+        <button class="btn primary"><span>Verify & sign in</span><span class="btn-arrow" aria-hidden="true">↗</span></button>
+        <div class="code-actions">
+          <button type="button" id="resend" class="text-action">Resend code</button>
+          <button type="button" id="restart" class="text-action">Change email</button>
+        </div>
         <div class="spam">
-          <p>No code? Check your <strong>junk / spam</strong> folder.</p>
+          <p>Can't find your code? Check your spam folder.</p>
           <div class="row">
-            <a class="btn" href="https://outlook.office.com/mail/junkemail" target="_blank" rel="noopener noreferrer">School junk</a>
-            <a class="btn" href="https://mail.google.com/mail/u/0/#spam" target="_blank" rel="noopener noreferrer">Gmail spam</a>
+            <a class="btn secondary" href="https://outlook.office.com/mail/junkemail" target="_blank" rel="noopener noreferrer">School junk ↗</a>
+            <a class="btn secondary" href="https://mail.google.com/mail/u/0/#spam" target="_blank" rel="noopener noreferrer">Gmail spam ↗</a>
           </div>
         </div>
-        <button type="button" id="restart" class="btn quiet">Use another email</button>
       </form>
+
+      <div class="card-foot">
+        <span><i></i> ENCRYPTED SESSION</span>
+        <span>AUTHORIZED USERS ONLY</span>
+      </div>
       <p class="fine">Not an official school website.</p>
     </section>
 
-    <section id="homeView" class="card" hidden>
-      <h1 class="rgb-text">Welcome</h1>
+    <section id="homeView" class="card home-card" hidden>
+      <div class="card-top">
+        <span class="eyebrow"><i></i> ACCESS GRANTED</span>
+        <span class="secure-label">SECURE SESSION</span>
+      </div>
+      <h1>Welcome<br><span>back.</span></h1>
       <p id="who" class="muted"></p>
-      <button id="viewDoc" class="btn primary">View document</button>
-      <button id="dev" class="btn" hidden>Dev panel</button>
-      <button id="manage" class="btn" hidden>Manage users</button>
-      <button class="btn quiet signOut">Sign out</button>
+      <div class="workspace-label">YOUR WORKSPACE</div>
+      <button id="viewDoc" class="btn primary action-card">
+        <span class="action-icon" aria-hidden="true">▤</span>
+        <span class="action-copy"><b>Open document</b><small>View your private document</small></span>
+        <span class="btn-arrow" aria-hidden="true">↗</span>
+      </button>
+      <div class="admin-actions">
+        <button id="dev" class="btn secondary" hidden>◫ &nbsp; Developer dashboard</button>
+        <button id="manage" class="btn secondary" hidden>＋ &nbsp; Manage access</button>
+      </div>
+      <button class="btn signout signOut">Sign out of session <span aria-hidden="true">↗</span></button>
+      <div class="card-foot">
+        <span><i></i> SESSION ACTIVE</span>
+        <span>GORDOS PRIVATE NETWORK</span>
+      </div>
     </section>
 
-    <section id="deniedView" class="card" hidden>
-      <h1 class="rgb-text">No access yet</h1>
+    <section id="deniedView" class="card utility-card" hidden>
+      <div class="card-top"><span class="eyebrow"><i class="warning-dot"></i> ACCESS RESTRICTED</span></div>
+      <h1>Not on<br><span>the list.</span></h1>
       <p id="deniedWho" class="muted"></p>
-      <button class="btn signOut">Use another account</button>
+      <button class="btn primary signOut">Use another account <span class="btn-arrow">↗</span></button>
     </section>
 
     <section id="usersView" class="card wide" hidden>
-      <header><h2 class="rgb-text">Manage users</h2><button class="btn quiet back">Back</button></header>
+      <header><div><span class="eyebrow"><i></i> ADMINISTRATION</span><h2>Manage access</h2></div><button class="btn secondary back">← Back</button></header>
       <form id="addForm">
         <label class="field"><input id="email" type="email" placeholder="name@graniteschools.org" autocomplete="off" autocapitalize="off" required aria-label="Email to add"></label>
-        <button class="btn primary">Add</button>
+        <button class="btn primary">Add user +</button>
       </form>
       <ul id="list"></ul>
     </section>
 
     <section id="devView" class="card dev" hidden>
       <header>
-        <h2 class="rgb-text">Dev panel</h2>
+        <div><span class="eyebrow"><i></i> SYSTEM OVERVIEW</span><h2>Developer dashboard</h2></div>
         <span id="liveTag" class="live"><i></i><span id="liveText">Live</span></span>
-        <button class="btn quiet back">Back</button>
+        <button class="btn secondary back">← Back</button>
       </header>
       <div class="tiles">
-        <div class="tile"><b id="tOnline">0</b><span>Online now</span></div>
-        <div class="tile"><b id="tLogins24">0</b><span>Sign-ins 24h</span></div>
-        <div class="tile"><b id="tViews24">0</b><span>Doc views 24h</span></div>
-        <div class="tile"><b id="tActive7">0</b><span>Active 7 days</span></div>
+        <div class="tile"><span>Online now</span><b id="tOnline">0</b></div>
+        <div class="tile"><span>Sign-ins · 24h</span><b id="tLogins24">0</b></div>
+        <div class="tile"><span>Document views · 24h</span><b id="tViews24">0</b></div>
+        <div class="tile"><span>Active · 7 days</span><b id="tActive7">0</b></div>
       </div>
-      <h3>Last 14 days</h3>
+      <h3>Activity · last 14 days</h3>
       <div id="chart" class="chart" role="img" aria-label="Sign-ins and document views per day"></div>
       <p class="legend"><span class="k a"></span>Sign-ins <span class="k b"></span>Doc views <span id="totals"></span></p>
       <h3>People</h3>
@@ -87,11 +135,12 @@
     </section>
 
     <section id="docView" class="card doc" hidden>
-      <header><h2 class="rgb-text">Document</h2><button class="btn quiet back">Back</button></header>
+      <header><div><span class="eyebrow"><i></i> PRIVATE CONTENT</span><h2>Your document</h2></div><button class="btn secondary back">← Back</button></header>
       <div id="docBody"></div>
     </section>
 
-    <p id="status" role="status"></p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <footer class="site-footer"><span>GORDOS <b>·</b> PRIVATE NETWORK</span><span>BUILT FOR A SMALLER CIRCLE.</span></footer>
   </main>
 
   <script src="scene.js"></script>
