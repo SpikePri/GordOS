@@ -109,6 +109,13 @@
         <span class="action-copy"><b>Open document</b><small>View your private document</small></span>
         <span class="btn-arrow" aria-hidden="true">↗</span>
       </button>
+      <section class="ai-card" aria-labelledby="aiTitle">
+        <div class="ai-card-head"><div><span class="eyebrow"><i></i> GORDOS INTELLIGENCE</span><h2 id="aiTitle">AI assistant</h2></div><span class="ai-online"><i></i> ONLINE</span></div>
+        <p class="ai-intro">Ask questions or get help with GordOS.</p>
+        <div id="aiMessages" class="ai-messages" aria-live="polite"><div class="ai-message assistant">Hey! I'm the GordOS assistant. What can I help you with?</div></div>
+        <form id="aiForm" class="ai-form"><label class="sr-only" for="aiInput">Message the AI assistant</label><textarea id="aiInput" rows="2" maxlength="2000" placeholder="Ask me anything…" required></textarea><button class="btn primary" type="submit" aria-label="Send message">↑</button></form>
+        <p class="ai-note">Don't share passwords or verification codes.</p>
+      </section>
       <div class="admin-actions">
         <button id="dev" class="btn secondary" hidden>◫ &nbsp; Developer dashboard</button>
         <button id="manage" class="btn secondary" hidden>＋ &nbsp; Manage access</button>
