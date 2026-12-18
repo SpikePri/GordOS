@@ -121,7 +121,22 @@
     $('#docBody').replaceChildren(activeDocFrame, watermark());
   }
 
+  function googleEmbedURL(url) {
+    const host = url.hostname.toLowerCase();
+    let match;
+    if (host === 'docs.google.com' && (match = url.pathname.match(/^\\/(document|presentation|spreadsheets)\\/d\\/([\\w-]+)/))) {
+      const [, kind, id] = match;
+      const view = kind === 'presentation' ? 'embed' : kind === 'spreadsheets' ? 'preview' : 'preview';
+      return new URL(`https://docs.google.com/${kind}/d/${id}/${view}`);
+    }
+    if ((host === 'drive.google.com' || host === 'docs.google.com') && (match = url.pathname.match(/\\/(?:file|document)\\/d\\/([\\w-]+)/))) {
+      return new URL(`https://drive.google.com/file/d/${match[1]}/preview`);
+    }
+    return url;
+  }
+
   function showEmbeddedLink(url, label) {
+    url = googleEmbedURL(url);
     const toolbar = el('div', 'embedded-toolbar');
     const back = el('button', 'btn secondary embedded-back', '← Back to document');
     back.type = 'button';
@@ -135,11 +150,15 @@
     frame.className = 'embedded-link-frame';
     frame.title = label || url.hostname;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.sandbox = 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox';
+    const isGoogleEmbed = url.hostname === 'docs.google.com' || url.hostname === 'drive.google.com';
+    frame.sandbox = isGoogleEmbed
+      ? 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'
+      : 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox';
     frame.src = url.href;
-    $('#docBody').replaceChildren(toolbar, frame);
+
+    const note = el('p', 'embedded-note', 'If the site blocks embedded viewing, use “Open externally” to view it in a new tab.');
+    $('#docBody').replaceChildren(toolbar, frame, note);
     toolbar.append(back, title, external);
-    // Sites may prohibit framing. Keep an explicit external fallback visible.
   }
 
   function openLinksInside(page) {
