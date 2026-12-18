@@ -94,14 +94,26 @@ async function sendCode(email) {
       socketTimeout: 20000,
     });
     try {
-      await transporter.sendMail({
+      const info = await transporter.sendMail({
         from: `GordOS <${user}>`,
         to: email,
         subject: 'Your GordOS sign-in code',
         text,
         html,
       });
-      console.info('GordOS SMTP delivery succeeded', { host, port });
+      const acceptedCount = Array.isArray(info.accepted) ? info.accepted.length : 0;
+      const rejectedCount = Array.isArray(info.rejected) ? info.rejected.length : 0;
+      console.info('GordOS SMTP server response', {
+        host,
+        port,
+        acceptedCount,
+        rejectedCount,
+        response: String(info.response || '').slice(0, 300),
+        messageId: info.messageId || null,
+      });
+      if (acceptedCount === 0 || rejectedCount > 0) {
+        throw new Error('SMTP server did not accept the recipient');
+      }
       delivered = true;
       break;
     } catch (error) {
