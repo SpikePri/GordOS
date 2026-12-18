@@ -283,6 +283,68 @@
     status('Request sent. The administrator has been notified.');
   });
 
+  const aiHistory = [];
+  const aiMessages = $('#aiMessages');
+  function addAiMessage(role, content) {
+    const node = el('div', `ai-message ${role}`, content);
+    aiMessages.append(node);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+    return node;
+  }
+  $('#aiForm').onsubmit = async (event) => {
+    event.preventDefault();
+    const input = $('#aiInput');
+    const button = $('#aiForm button');
+    const message = input.value.trim();
+    if (!message || button.disabled) return;
+    input.value = '';
+    addAiMessage('user', message);
+    aiHistory.push({ role: 'user', content: message });
+    button.disabled = true;
+    const reply = addAiMessage('assistant', '');
+    try {
+      const response = await fetch('/api/ai-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: aiHistory.slice(-12) })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'The assistant is unavailable right now.');
+      }
+      if (!response.body) throw new Error('Streaming is not supported by this browser.');
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const payload = line.slice(6);
+          if (payload === '[DONE]') continue;
+          try {
+            const data = JSON.parse(payload);
+            const text = data.choices?.[0]?.delta?.content;
+            if (text) { reply.textContent += text; aiMessages.scrollTop = aiMessages.scrollHeight; }
+          } catch { /* ignore incomplete event */ }
+        }
+      }
+      if (!reply.textContent) reply.textContent = 'I did not receive a response. Please try again.';
+      else aiHistory.push({ role: 'assistant', content: reply.textContent });
+    } catch (error) {
+      reply.textContent = error.message;
+      reply.classList.add('error');
+      aiHistory.pop();
+    } finally {
+      button.disabled = false;
+      input.focus();
+    }
+  };
+
   $('#viewDoc').onclick = run(openDoc);
   $('#dev').onclick = run(async () => {
     show('dev');
