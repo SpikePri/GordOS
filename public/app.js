@@ -285,20 +285,70 @@
 
   const aiHistory = [];
   const aiMessages = $('#aiMessages');
+  const aiFiles = [];
+  const fileInput = $('#aiFileInput');
+  const attachmentList = $('#aiAttachments');
   function addAiMessage(role, content) {
     const node = el('div', `ai-message ${role}`, content);
     aiMessages.append(node);
     aiMessages.scrollTop = aiMessages.scrollHeight;
     return node;
   }
+  function renderAttachments() {
+    attachmentList.replaceChildren(...aiFiles.map((file, index) => {
+      const chip = el('span', 'ai-file-chip', `▤ ${file.name}`);
+      const remove = el('button', '', '×');
+      remove.type = 'button'; remove.setAttribute('aria-label', `Remove ${file.name}`);
+      remove.onclick = () => { aiFiles.splice(index, 1); renderAttachments(); };
+      chip.append(remove); return chip;
+    }));
+  }
+  async function extractAttachment(file) {
+    if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name} is over the 5 MB limit.`);
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (ext === 'pdf') {
+      const pdfjs = await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+      const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+      let text = '';
+      for (let page = 1; page <= Math.min(pdf.numPages, 30); page++) {
+        const content = await (await pdf.getPage(page)).getTextContent();
+        text += content.items.map(item => item.str || '').join(' ') + '\\n';
+        if (text.length >= 12000) break;
+      }
+      return text.slice(0, 12000);
+    }
+    if (['txt','md','csv','json','html','css','js','ts','py','xml','yaml','yml','log'].includes(ext)) {
+      return (await file.text()).slice(0, 12000);
+    }
+    throw new Error(`${file.name}: unsupported file type.`);
+  }
+  $('#aiAttach').onclick = () => fileInput.click();
+  fileInput.onchange = async () => {
+    for (const file of Array.from(fileInput.files || [])) {
+      if (aiFiles.length >= 4) { status('You can attach up to 4 files per message.'); break; }
+      try {
+        const content = await extractAttachment(file);
+        if (!content.trim()) throw new Error(`${file.name} has no extractable text.`);
+        aiFiles.push({ name: file.name, content });
+      } catch (error) { status(error.message); }
+    }
+    fileInput.value = '';
+    renderAttachments();
+  };
   $('#aiForm').onsubmit = async (event) => {
     event.preventDefault();
     const input = $('#aiInput');
-    const button = $('#aiForm button');
-    const message = input.value.trim();
-    if (!message || button.disabled) return;
+    const button = $('#aiForm button[type="submit"]');
+    const question = input.value.trim();
+    if ((!question && !aiFiles.length) || button.disabled) return;
+    const attachments = aiFiles.splice(0);
+    const attachmentContext = attachments.map(file => `\\n\\n[Attached file: ${file.name}]\\n${file.content}`).join('');
+    const message = question + attachmentContext;
+    const display = question + (attachments.length ? `\\n\\nAttached: ${attachments.map(f => f.name).join(', ')}` : '');
     input.value = '';
-    addAiMessage('user', message);
+    renderAttachments();
+    addAiMessage('user', display);
     aiHistory.push({ role: 'user', content: message });
     button.disabled = true;
     const reply = addAiMessage('assistant', '');
@@ -320,7 +370,7 @@
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
+        const lines = buffer.split('\\n');
         buffer = lines.pop() || '';
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue;
