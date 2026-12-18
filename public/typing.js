@@ -3,9 +3,11 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.documentElement;
   const ruler = document.createElement('canvas').getContext('2d');
-  let hue = 190;
+  // Only reds, purples and blues, in an order that glides between them.
+  const PALETTE = [350, 330, 300, 275, 255, 235, 220, 245, 270, 310];
+  let step = 0, hue = PALETTE[0];
 
-  const bump = () => { hue = (hue + 37) % 360; root.style.setProperty('--h', hue); return hue; };
+  const bump = () => { step++; hue = PALETTE[step % PALETTE.length]; root.style.setProperty('--h', hue); return step; };
 
   function caretPoint(input) {
     const cs = getComputedStyle(input);
@@ -15,12 +17,12 @@
     return { x: Math.min(left, input.clientWidth - 10), y: input.clientHeight / 2 };
   }
 
-  function sparks(field, x, y, h) {
+  function sparks(field, x, y, base) {
     for (let i = 0; i < 7; i++) {
       const s = document.createElement('i');
       const angle = Math.random() * Math.PI * 2, dist = 18 + Math.random() * 30;
       s.className = 'spark';
-      s.style.cssText = `left:${x}px;top:${y}px;--sh:${(h + i * 25) % 360};--dx:${Math.cos(angle) * dist}px;--dy:${Math.sin(angle) * dist - 14}px`;
+      s.style.cssText = `left:${x}px;top:${y}px;--sh:${PALETTE[(base + i * 2) % PALETTE.length]};--dx:${Math.cos(angle) * dist}px;--dy:${Math.sin(angle) * dist - 14}px`;
       s.addEventListener('animationend', () => s.remove());
       field.append(s);
     }
@@ -50,7 +52,7 @@
       cell.textContent = value[i] || '';
       cell.classList.toggle('on', Boolean(value[i]));
       cell.classList.toggle('cur', focused && i === Math.min(value.length, 5));
-      if (value[i]) cell.style.setProperty('--c', (hue + i * 40) % 360);
+      if (value[i]) cell.style.setProperty('--c', PALETTE[(i * 2) % PALETTE.length]);
       if (typed && value[i] && value[i] !== had) {
         cell.classList.remove('pop');
         void cell.offsetWidth;
