@@ -1,6 +1,5 @@
 import { handler, HttpError, cleanEmail } from '../lib/core.js';
 
-// Lightweight cooldown to discourage accidental repeated submissions.
 const recent = new Map();
 const COOLDOWN_MS = 60_000;
 
@@ -8,7 +7,6 @@ export default handler(async (req, res) => {
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
 
   const body = req.body || {};
-  // Honeypot: silently accept automated form fills without sending a notification.
   if (String(body.website || '').trim()) return res.status(200).json({ ok: true });
 
   const name = String(body.name || '').trim().replace(/\s+/g, ' ');
@@ -18,20 +16,17 @@ export default handler(async (req, res) => {
   const email = cleanEmail(body.email);
   const reason = String(body.reason || '').trim().slice(0, 400);
 
-  const key = email;
   const now = Date.now();
-  if (recent.has(key) && now - recent.get(key) < COOLDOWN_MS) {
+  if (recent.has(email) && now - recent.get(email) < COOLDOWN_MS) {
     throw new HttpError(429, 'Please wait a minute before sending another request.');
   }
-  recent.set(key, now);
+  recent.set(email, now);
   if (recent.size > 500) {
-    for (const [k, at] of recent) if (now - at >= COOLDOWN_MS) recent.delete(k);
+    for (const [key, at] of recent) if (now - at >= COOLDOWN_MS) recent.delete(key);
   }
 
   const topic = process.env.SUPPORT_NTFY_TOPIC;
-  if (!topic) {
-    throw new HttpError(503, 'Support notifications are not configured yet. Please try again later.');
-  }
+  if (!topic) throw new HttpError(503, 'Support notifications are not configured yet. Please try again later.');
 
   const message = [
     'GORDOS ACCESS REQUEST',
@@ -45,8 +40,8 @@ export default handler(async (req, res) => {
     method: 'POST',
     headers: {
       'Title': 'GordOS access request',
-      'Priority': 'high',
-      'Tags': 'inbox',
+      'Priority': '5',
+      'Tags': 'rotating_light,inbox',
       'Content-Type': 'text/plain; charset=utf-8',
     },
     body: message,
