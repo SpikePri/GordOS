@@ -7,10 +7,14 @@ async function sendCode(email) {
   const { SMTP_USER: user, SMTP_PASS: pass, SMTP_HOST: host = 'smtp.gmail.com' } = process.env;
   if (!user || !pass) throw new HttpError(500, 'Email sending is not configured.');
   // Same reply for everyone, so the page does not reveal who is on the list.
-  if (!(await roleOf(email))) return;
+  if (!(await roleOf(email))) {
+    throw new HttpError(403, 'This email does not have access to GordOS.');
+  }
   const code = newCode();
   // False means a code was sent too recently or too often.
-  if (!(await rpc('request_code', { p_email: email, p_hash: hashCode(email, code) }))) return;
+  if (!(await rpc('request_code', { p_email: email, p_hash: hashCode(email, code) }))) {
+    throw new HttpError(429, 'A code was requested too recently or the hourly limit was reached. Please try again later.');
+  }
 
   const transporter = nodemailer.createTransport({
     host,
