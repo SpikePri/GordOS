@@ -114,25 +114,55 @@
     }
   }
 
-  // Links must open in a new tab: most sites refuse to load inside a frame.
-  function openLinksOutside(page) {
-    for (const link of page.querySelectorAll('a[href]')) {
-      const raw = link.getAttribute('href');
+  let activeDocFrame;
+
+  function showDocumentFrame() {
+    if (!activeDocFrame) return;
+    $('#docBody').replaceChildren(activeDocFrame, watermark());
+  }
+
+  function showEmbeddedLink(url, label) {
+    const toolbar = el('div', 'embedded-toolbar');
+    const back = el('button', 'btn secondary embedded-back', '← Back to document');
+    back.type = 'button';
+    back.onclick = showDocumentFrame;
+    const title = el('span', 'embedded-title', label || url.hostname);
+    const external = el('a', 'btn secondary embedded-external', 'Open externally ↗');
+    external.href = url.href;
+    external.target = '_blank';
+    external.rel = 'noopener noreferrer';
+    const frame = document.createElement('iframe');
+    frame.className = 'embedded-link-frame';
+    frame.title = label || url.hostname;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.sandbox = 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox';
+    frame.src = url.href;
+    $('#docBody').replaceChildren(toolbar, frame);
+    toolbar.append(back, title, external);
+    // Sites may prohibit framing. Keep an explicit external fallback visible.
+  }
+
+  function openLinksInside(page) {
+    page.addEventListener('click', (event) => {
+      const link = event.target.closest?.('a[href]');
+      if (!link) return;
+      const raw = link.getAttribute('href') || '';
       if (raw.startsWith('#')) {
-        link.onclick = (e) => { e.preventDefault(); page.getElementById(raw.slice(1))?.scrollIntoView(); };
-        continue;
+        event.preventDefault();
+        page.getElementById(raw.slice(1))?.scrollIntoView();
+        return;
       }
       let url;
-      try { url = new URL(raw); } catch { link.removeAttribute('href'); continue; }
-      // Google's export wraps links in a redirect; go to the real address.
+      try { url = new URL(raw, page.baseURI); } catch { event.preventDefault(); return; }
+      // Google's export wraps links in a redirect; embed the real destination.
       if (url.hostname === 'www.google.com' && url.pathname === '/url' && url.searchParams.get('q')) {
-        try { url = new URL(url.searchParams.get('q')); } catch { /* keep the redirect */ }
+        try { url = new URL(url.searchParams.get('q')); } catch { /* keep redirect URL */ }
       }
-      if (!['https:', 'http:', 'mailto:'].includes(url.protocol)) { link.removeAttribute('href'); continue; }
-      link.href = url.href;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-    }
+      if (url.protocol === 'mailto:') return;
+      if (!['https:', 'http:'].includes(url.protocol)) { event.preventDefault(); return; }
+      event.preventDefault();
+      showEmbeddedLink(url, (link.textContent || '').trim());
+    }, true);
   }
 
   // The viewer's email across the page, so a screenshot shows who took it.
@@ -164,7 +194,7 @@
       // Scripts stay disabled; same-origin only lets this page block copy and right-click.
       frame.sandbox = 'allow-same-origin allow-popups allow-popups-to-escape-sandbox';
       frame.onload = () => {
-        openLinksOutside(frame.contentDocument);
+        openLinksInside(frame.contentDocument);
         for (const type of ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart']) {
           frame.contentDocument.addEventListener(type, (e) => e.preventDefault());
         }
@@ -174,8 +204,9 @@
       frame.sandbox = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
       frame.src = doc.url;
     }
+    activeDocFrame = frame;
     show('doc');
-    $('#docBody').replaceChildren(frame, watermark());
+    showDocumentFrame();
     // Reading time: one ping per 30 seconds while this window is in front.
     pinger = setInterval(() => { if (document.hasFocus() && !document.hidden) api('/api/doc', 'POST').catch(() => {}); }, 30000);
   }
