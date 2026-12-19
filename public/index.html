@@ -115,60 +115,116 @@
       <p class="fine">Not an official school website.</p>
     </section>
 
-    <section id="homeView" class="card home-card" hidden>
-      <div class="card-top">
-        <span class="eyebrow"><i></i> ACCESS GRANTED</span>
-        <span class="secure-label">SECURE SESSION</span>
-      </div>
-      <h1>Welcome<br><span>back.</span></h1>
-      <!-- Command center strip -->
-      <div id="cmdCenter" class="cmd-center">
-        <div class="cmd-center-left">
-          <div id="clockDisplay" class="cmd-center-clock">00:00:00</div>
-          <div id="dateDisplay" class="cmd-center-date"></div>
+    <!-- ═══════════════════════════════════ HOME / DASHBOARD ═══════════════ -->
+    <section id="homeView" class="dashboard-root" hidden>
+
+      <!-- Dashboard top bar -->
+      <div class="dash-topbar">
+        <div class="dash-greeting-wrap">
+          <div id="dashGreeting" class="dash-greeting">Welcome back.</div>
+          <div id="dashSubGreeting" class="dash-sub-greeting"></div>
         </div>
-        <div class="cmd-center-right">
-          <div id="greetingDisplay" class="cmd-center-greeting"></div>
-          <div><span id="onlinePill" class="online-pill"><i></i><span id="onlineCount">–</span>&nbsp;ONLINE</span></div>
+        <div class="dash-topbar-right">
+          <span id="onlinePill" class="online-pill"><i></i><span id="onlineCount">–</span>&nbsp;ONLINE</span>
+          <button id="dashEditBtn" class="dash-edit-btn" type="button" aria-pressed="false">✦ Edit</button>
+          <button id="dashPresetBtn" class="dash-edit-btn" type="button">⊞ Layout</button>
+          <!-- Hidden: who tracker for profile system -->
+          <p id="who" class="sr-only"></p>
+          <!-- Admin buttons -->
+          <button id="dev" class="btn secondary" hidden style="min-height:36px;font-size:12px;padding:0 12px;">◫ Dev</button>
+          <button id="manage" class="btn secondary" hidden style="min-height:36px;font-size:12px;padding:0 12px;">＋ Users</button>
+          <button class="btn signout signOut" style="min-height:36px;font-size:12px;padding:0 14px;margin:0;">Sign out ↗</button>
         </div>
       </div>
-      <p id="who" class="muted"></p>
-      <div class="workspace-label">YOUR WORKSPACE</div>
-      <button id="viewDoc" class="btn primary action-card">
-        <span class="action-icon" aria-hidden="true">▤</span>
-        <span class="action-copy"><b>Open document</b><small>View your private document</small></span>
-        <span class="btn-arrow" aria-hidden="true">↗</span>
-      </button>
-      <button id="viewAI" class="btn secondary action-card" style="margin-top:8px;">
-        <span class="action-icon" aria-hidden="true">◎</span>
-        <span class="action-copy"><b>AI assistant</b><small>Ask questions, analyse files</small></span>
-        <span class="btn-arrow" aria-hidden="true">↗</span>
-      </button>
-      <button id="viewChat" class="btn secondary action-card" style="margin-top:8px;">
-        <span class="action-icon" aria-hidden="true">◬</span>
-        <span class="action-copy"><b>Group chat</b><small>Message everyone online</small></span>
-        <span class="btn-arrow" aria-hidden="true">↗</span>
-      </button>
-      <div class="admin-actions">
-        <button id="dev" class="btn secondary" hidden>◫ &nbsp; Developer dashboard</button>
-        <button id="manage" class="btn secondary" hidden>＋ &nbsp; Manage access</button>
-      </div>
-      <!-- Announcements panel -->
-      <section class="announcements-panel" aria-labelledby="announcePanelTitle">
-        <div class="announcements-head">
-          <h3 id="announcePanelTitle">Announcements</h3>
-          <span id="announceBadge" class="announce-badge" hidden></span>
+
+      <!-- Edit mode toolbar -->
+      <div id="dashEditBar" class="dash-edit-bar" hidden>
+        <span class="dash-edit-hint">Drag widgets to rearrange · Click <b>✦</b> on a widget to configure it</span>
+        <div class="dash-edit-actions">
+          <button class="dash-preset-chip" data-preset="minimal">Minimal</button>
+          <button class="dash-preset-chip" data-preset="productivity">Productivity</button>
+          <button class="dash-preset-chip" data-preset="gaming">Gaming</button>
+          <button class="dash-preset-chip" data-preset="personal">Personal</button>
+          <button class="dash-preset-chip" data-preset="full">Full</button>
+          <button id="dashResetBtn" class="dash-preset-chip dash-preset-danger">↺ Reset</button>
+          <button id="dashDoneBtn" class="dash-edit-btn" type="button">✓ Done</button>
         </div>
-        <div id="announceList" class="announce-list">
-          <div class="announce-empty">Loading…</div>
-        </div>
-      </section>
-      <button class="btn signout signOut">Sign out of session <span aria-hidden="true">↗</span></button>
-      <div class="card-foot">
-        <span><i></i> SESSION ACTIVE</span>
-        <span>GORDOS PRIVATE NETWORK</span>
       </div>
+
+      <!-- Widget grid -->
+      <div id="widgetGrid" class="widget-grid"></div>
+
     </section>
+
+    <!-- Widget settings modal -->
+    <div id="widgetModal" hidden role="dialog" aria-label="Widget settings" aria-modal="true">
+      <div class="wmodal-box">
+        <div class="wmodal-head">
+          <span id="wmodalTitle" class="wmodal-title">Widget settings</span>
+          <button id="wmodalClose" class="wmodal-close" type="button">×</button>
+        </div>
+        <div class="wmodal-body">
+          <div class="pfield">
+            <div class="pfield-label">TITLE</div>
+            <input id="wmodalTitleInput" type="text" maxlength="32" placeholder="Widget title…">
+          </div>
+          <div class="pfield" style="margin-top:10px;">
+            <div class="pfield-label">SIZE</div>
+            <div class="layout-toggle">
+              <button class="layout-btn" data-size="sm" type="button">Small</button>
+              <button class="layout-btn active" data-size="md" type="button">Medium</button>
+              <button class="layout-btn" data-size="lg" type="button">Large</button>
+            </div>
+          </div>
+          <div class="pfield" style="margin-top:10px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--muted);font:600 12px 'Manrope',sans-serif;">
+              <input type="checkbox" id="wmodalCompact"> Compact mode
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px;">
+            <button id="wmodalSave" class="btn primary" type="button" style="flex:1;min-height:40px;"><span>Save</span></button>
+            <button id="wmodalHide" class="btn secondary" type="button" style="min-height:40px;padding:0 14px;">Hide widget</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layout preset picker modal -->
+    <div id="presetModal" hidden role="dialog" aria-label="Layout presets" aria-modal="true">
+      <div class="wmodal-box" style="max-width:420px;">
+        <div class="wmodal-head">
+          <span class="wmodal-title">Choose a layout</span>
+          <button id="presetModalClose" class="wmodal-close" type="button">×</button>
+        </div>
+        <div class="wmodal-body" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <button class="preset-card" data-preset="minimal" type="button">
+            <div class="preset-icon">◻</div>
+            <div class="preset-name">Minimal</div>
+            <div class="preset-desc">Clock, quick actions</div>
+          </button>
+          <button class="preset-card" data-preset="productivity" type="button">
+            <div class="preset-icon">◫</div>
+            <div class="preset-name">Productivity</div>
+            <div class="preset-desc">Notes, activity, AI</div>
+          </button>
+          <button class="preset-card" data-preset="gaming" type="button">
+            <div class="preset-icon">◉</div>
+            <div class="preset-name">Gaming</div>
+            <div class="preset-desc">Status, shortcuts, chat</div>
+          </button>
+          <button class="preset-card" data-preset="personal" type="button">
+            <div class="preset-icon">◈</div>
+            <div class="preset-name">Personal</div>
+            <div class="preset-desc">Greeting, notes, notifications</div>
+          </button>
+          <button class="preset-card" data-preset="full" type="button" style="grid-column:1/-1;">
+            <div class="preset-icon">⊞</div>
+            <div class="preset-name">Full Dashboard</div>
+            <div class="preset-desc">All widgets enabled</div>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- AI view -->
     <section id="aiView" class="card wide" hidden>
@@ -348,5 +404,6 @@
   <script src="typing.js"></script>
   <script src="app.js"></script>
   <script src="gordos-features.js"></script>
+  <script src="gordos-dashboard.js"></script>
 </body>
 </html>

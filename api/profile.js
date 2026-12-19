@@ -15,12 +15,14 @@ export default handler(async (req, res) => {
   }
 
   if (req.method === 'PUT') {
-    const { display_name, status_message, accent_color, layout_compact } = req.body || {};
+    const { display_name, status_message, accent_color, layout_compact, dashboard_layout, notes } = req.body || {};
     const update = { email, updated_at: new Date().toISOString() };
     if (display_name !== undefined) update.display_name = String(display_name || '').slice(0, 32) || null;
     if (status_message !== undefined) update.status_message = String(status_message || '').slice(0, 80) || null;
     if (accent_color !== undefined) update.accent_color = /^#[0-9a-fA-F]{6}$/.test(accent_color) ? accent_color : null;
     if (layout_compact !== undefined) update.layout_compact = !!layout_compact;
+    if (dashboard_layout !== undefined) update.dashboard_layout = Array.isArray(dashboard_layout) ? dashboard_layout : null;
+    if (notes !== undefined) update.notes = String(notes || '').slice(0, 10000) || null;
     await db('user_profiles', {
       method: 'POST',
       body: JSON.stringify(update),

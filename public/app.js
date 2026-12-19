@@ -236,6 +236,10 @@
     $('#who').textContent = me.email;
     $('#manage').hidden = $('#dev').hidden = me.role !== 'admin';
     show('home');
+    // Let dashboard know the user and their role
+    window._gordosUserEmail = me.email;
+    window._gordosUserRole = me.role;
+    window._gordosDashboardInit?.();
   }
 
   function resetLogin() {
@@ -540,6 +544,14 @@
   $('#viewDoc').onclick = run(openDoc);
   document.getElementById('viewAI')?.addEventListener('click', () => show('ai'));
   document.getElementById('viewChat')?.addEventListener('click', () => { show('chat'); startChat(); });
+  // Expose nav functions so dashboard widgets can call them
+  window._gordosNav = {
+    doc: run(openDoc),
+    ai: () => show('ai'),
+    chat: () => { show('chat'); startChat(); },
+    dev: run(async () => { show('dev'); await loadDev(); refresher = setInterval(loadDev, 15000); }),
+    users: run(async () => { show('users'); await loadUsers(); }),
+  };
   $('#dev').onclick = run(async () => {
     show('dev');
     await loadDev();

@@ -555,3 +555,220 @@ input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transp
   .ai-messages-full { max-height: calc(100dvh - 300px); min-height: 220px; }
   .chat-messages { max-height: calc(100dvh - 260px); min-height: 220px; }
 }
+
+/* ===== GORDOS DASHBOARD ===== */
+
+/* Root layout — full-viewport dashboard replaces the old narrow card */
+.dashboard-root {
+  position: relative; width: 100%; min-height: calc(100dvh - 90px);
+  padding: 0 0 40px; display: flex; flex-direction: column; gap: 0;
+  animation: fade-in 0.3s ease both;
+}
+
+/* Top bar */
+.dash-topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+  padding: 20px 0 18px; border-bottom: 1px solid rgba(177,173,255,.1);
+  margin-bottom: 20px;
+}
+.dash-greeting-wrap { flex: 1; min-width: 0; }
+.dash-greeting { font: 800 clamp(22px,4vw,32px) 'Manrope',sans-serif; color: var(--text); line-height: 1.1; }
+.dash-greeting span { color: var(--accent,#9b8fff); }
+.dash-sub-greeting { font: 500 13px 'DM Mono',monospace; color: var(--muted); letter-spacing:.06em; margin-top:4px; }
+.dash-topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dash-edit-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 10px; border: 1px solid rgba(177,173,255,.22);
+  background: rgba(255,255,255,.04); color: var(--text); font: 600 12px 'Manrope',sans-serif;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.dash-edit-btn:hover, .dash-edit-btn[aria-pressed="true"] {
+  background: rgba(99,105,255,.14); border-color: rgba(177,173,255,.42);
+}
+.dash-edit-btn[aria-pressed="true"] { color: var(--accent,#9b8fff); }
+
+/* Edit mode toolbar */
+.dash-edit-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap; padding: 10px 14px; border-radius: 13px;
+  border: 1px solid rgba(177,173,255,.18); background: rgba(10,12,30,.7);
+  margin-bottom: 16px; animation: fade-in .2s ease both;
+}
+.dash-edit-hint { font: 500 11px 'DM Mono',monospace; color: var(--muted); flex: 1; }
+.dash-edit-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dash-preset-chip {
+  padding: 5px 11px; border-radius: 8px; border: 1px solid rgba(177,173,255,.2);
+  background: rgba(255,255,255,.04); color: var(--muted); font: 600 11px 'Manrope',sans-serif;
+  cursor: pointer; transition: all .13s;
+}
+.dash-preset-chip:hover { background: rgba(99,105,255,.14); color: var(--text); border-color: rgba(177,173,255,.4); }
+.dash-preset-danger { color: rgba(255,100,100,.8); border-color: rgba(255,100,100,.22); }
+.dash-preset-danger:hover { background: rgba(255,80,80,.1); color: #ff8080; }
+
+/* Widget grid */
+.widget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+/* Widget base */
+.widget {
+  position: relative; border-radius: 18px;
+  border: 1px solid rgba(177,173,255,.14);
+  background: linear-gradient(145deg, rgba(18,21,52,.78), rgba(8,10,26,.85));
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.07);
+  overflow: hidden; transition: box-shadow .2s, border-color .2s, transform .2s;
+  animation: widget-enter .35s cubic-bezier(.2,.8,.2,1) both;
+}
+.widget:hover { border-color: rgba(177,173,255,.26); box-shadow: 0 12px 42px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.09); }
+.widget.widget-sm { grid-column: span 1; }
+.widget.widget-md { grid-column: span 1; }
+.widget.widget-lg { grid-column: span 2; }
+@media (max-width: 640px) { .widget.widget-lg { grid-column: span 1; } }
+
+/* Edit mode drag */
+body.dash-editing .widget { cursor: grab; border-color: rgba(177,173,255,.28); }
+body.dash-editing .widget:active { cursor: grabbing; }
+.widget.drag-over { border-color: var(--accent,#9b8fff); box-shadow: 0 0 0 2px var(--accent,#9b8fff), 0 12px 42px rgba(0,0,0,.45); }
+.widget.dragging { opacity: .45; transform: scale(.97); }
+@keyframes widget-enter { from{opacity:0;transform:translateY(10px) scale(.97)} to{opacity:1;transform:none} }
+
+/* Widget header */
+.widget-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px 10px; border-bottom: 1px solid rgba(177,173,255,.08);
+}
+.widget-title { font: 700 11px 'DM Mono',monospace; letter-spacing:.14em; color: var(--muted); flex: 1; text-transform: uppercase; }
+.widget-settings-btn {
+  width: 26px; height: 26px; border-radius: 7px; border: 1px solid rgba(177,173,255,.14);
+  background: rgba(255,255,255,.03); color: var(--muted); font-size: 13px;
+  cursor: pointer; display: grid; place-items: center; transition: all .13s; opacity: 0;
+  flex: none;
+}
+.widget:hover .widget-settings-btn { opacity: 1; }
+.widget-settings-btn:hover { background: rgba(99,105,255,.14); color: var(--text); border-color: rgba(177,173,255,.35); }
+body.dash-editing .widget-settings-btn { opacity: 1; }
+
+/* Widget body */
+.widget-body { padding: 14px 16px; }
+.widget.compact .widget-body { padding: 10px 14px; }
+.widget.compact .widget-head { padding: 10px 14px 8px; }
+
+/* -- Clock widget ----------------------- */
+.w-clock-time { font: 700 clamp(32px,6vw,52px) 'DM Mono',monospace; color: var(--text); letter-spacing:.04em; line-height:1; }
+.w-clock-date { font: 500 11px 'DM Mono',monospace; color: var(--muted); letter-spacing:.14em; margin-top:6px; }
+.w-clock-secs { color: var(--accent,#9b8fff); font-size:.82em; }
+.widget.compact .w-clock-time { font-size: 26px; }
+
+/* -- Quick actions widget --------------- */
+.w-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.w-action-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 14px 8px; border-radius: 13px; border: 1px solid rgba(177,173,255,.12);
+  background: rgba(255,255,255,.035); color: var(--text); cursor: pointer;
+  transition: all .15s; text-align: center;
+}
+.w-action-btn:hover { background: rgba(99,105,255,.12); border-color: rgba(177,173,255,.32); transform: translateY(-2px); }
+.w-action-icon { font-size: 22px; line-height: 1; }
+.w-action-label { font: 600 11px 'Manrope',sans-serif; color: var(--muted); }
+.w-action-btn:hover .w-action-label { color: var(--text); }
+
+/* -- Notes widget ----------------------- */
+.w-notes-area {
+  width: 100%; min-height: 90px; resize: vertical;
+  background: rgba(6,8,22,.7); border: 1px solid rgba(174,172,255,.14); border-radius: 10px;
+  padding: 10px 12px; color: var(--text); font: 500 13px 'Manrope',sans-serif; outline: none;
+}
+.w-notes-area:focus { border-color: var(--accent,#a995ff); }
+.w-notes-save { margin-top: 8px; }
+
+/* -- Announcements widget --------------- */
+.w-announce-list { display: flex; flex-direction: column; gap: 7px; }
+.w-announce-item { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(177,173,255,.1); background: rgba(14,16,38,.5); cursor: pointer; }
+.w-announce-item.unread { border-left: 2px solid var(--accent,#9b83ff); }
+.w-announce-item-title { font: 600 12px 'Manrope',sans-serif; color: var(--text); margin-bottom: 3px; }
+.w-announce-item-time { font: 500 10px 'DM Mono',monospace; color: #3f3d60; }
+
+/* -- Activity widget -------------------- */
+.w-activity-list { display: flex; flex-direction: column; gap: 0; }
+.w-activity-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(177,173,255,.06); }
+.w-activity-item:last-child { border-bottom: none; }
+.w-activity-kind { font: 600 10px 'DM Mono',monospace; padding: 2px 7px; border-radius: 6px; white-space: nowrap; flex: none; }
+.w-activity-kind.login { background: rgba(99,130,255,.14); color: #a8bcff; }
+.w-activity-kind.doc_view { background: rgba(185,106,229,.14); color: #dfadff; }
+.w-activity-email { font: 500 12px 'Manrope',sans-serif; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-activity-when { font: 500 10px 'DM Mono',monospace; color: #3f3d60; flex: none; }
+
+/* -- System status widget --------------- */
+.w-status-list { display: flex; flex-direction: column; gap: 8px; }
+.w-status-row { display: flex; align-items: center; gap: 10px; }
+.w-status-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.w-status-dot.ok { background: #63ffb7; box-shadow: 0 0 8px #63ffb7; }
+.w-status-dot.warn { background: #ffd166; box-shadow: 0 0 8px #ffd166; }
+.w-status-dot.err { background: #ff6b6b; box-shadow: 0 0 8px #ff6b6b; }
+.w-status-label { font: 500 12px 'Manrope',sans-serif; color: var(--text); flex: 1; }
+.w-status-value { font: 500 11px 'DM Mono',monospace; color: var(--muted); }
+
+/* -- Welcome widget --------------------- */
+.w-welcome-name { font: 800 clamp(20px,4vw,28px) 'Manrope',sans-serif; color: var(--text); line-height:1.1; }
+.w-welcome-name span { color: var(--accent,#9b8fff); }
+.w-welcome-status { font: 500 12px 'Manrope',sans-serif; color: var(--muted); margin-top: 6px; }
+.w-welcome-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 20px; background: rgba(99,255,183,.06); border: 1px solid rgba(99,255,183,.16); font: 600 10px 'DM Mono',monospace; color: #63ffb7; }
+.w-welcome-pill i { width: 6px; height: 6px; border-radius: 50%; background: #63ffb7; box-shadow: 0 0 7px #63ffb7; animation: blink 1.4s ease-in-out infinite; flex: none; }
+
+/* -- Weather widget --------------------- */
+.w-weather-main { display: flex; align-items: center; gap: 14px; }
+.w-weather-icon { font-size: 42px; line-height: 1; }
+.w-weather-temp { font: 700 36px 'DM Mono',monospace; color: var(--text); }
+.w-weather-desc { font: 500 12px 'Manrope',sans-serif; color: var(--muted); margin-top: 2px; }
+.w-weather-loc { font: 500 10px 'DM Mono',monospace; color: #3f3d60; margin-top: 8px; }
+.w-weather-loading { color: var(--muted); font: 500 12px 'Manrope',sans-serif; }
+
+/* -- Notes / textarea in compact ------- */
+.widget.compact .w-notes-area { min-height: 60px; }
+
+/* Widget modal */
+#widgetModal, #presetModal {
+  position: fixed; inset: 0; z-index: 9400; display: flex; align-items: center; justify-content: center;
+  background: rgba(4,5,18,.8); backdrop-filter: blur(14px); animation: fade-in .18s ease both;
+}
+#widgetModal[hidden], #presetModal[hidden] { display: none !important; }
+.wmodal-box {
+  width: min(94vw, 400px); border-radius: 20px; border: 1px solid rgba(177,173,255,.22);
+  background: linear-gradient(145deg, rgba(16,19,50,.99), rgba(7,9,24,.99));
+  box-shadow: 0 40px 100px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.1);
+  overflow: hidden; animation: fade-in .18s ease both;
+}
+.wmodal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid rgba(177,173,255,.1); }
+.wmodal-title { font: 700 14px 'Manrope',sans-serif; color: var(--text); }
+.wmodal-close { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(177,173,255,.16); background: rgba(255,255,255,.03); color: var(--muted); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+.wmodal-close:hover { background: rgba(99,105,255,.14); color: var(--text); }
+.wmodal-body { padding: 16px 18px 18px; }
+
+/* Preset cards */
+.preset-card {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  padding: 18px 12px; border-radius: 14px; border: 1px solid rgba(177,173,255,.14);
+  background: rgba(255,255,255,.04); cursor: pointer; transition: all .15s; color: var(--text);
+}
+.preset-card:hover { background: rgba(99,105,255,.14); border-color: rgba(177,173,255,.35); transform: translateY(-2px); }
+.preset-icon { font-size: 24px; }
+.preset-name { font: 700 13px 'Manrope',sans-serif; color: var(--text); }
+.preset-desc { font: 500 11px 'Manrope',sans-serif; color: var(--muted); text-align: center; }
+
+/* Body in dashboard view — no centering, full width */
+body[data-view="home"] main { align-items: stretch; justify-content: flex-start; padding-top: 108px; }
+
+@media (max-width: 600px) {
+  body[data-view="home"] main { padding-top: 92px; padding-left: 12px; padding-right: 12px; }
+  .dash-topbar { gap: 10px; }
+  .dash-topbar-right { gap: 6px; }
+  .w-actions-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .widget, .w-action-btn, .preset-card { transition: none; animation: none; }
+}
