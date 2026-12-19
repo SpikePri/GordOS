@@ -541,23 +541,21 @@
     }
   };
 
-  $('#viewDoc').onclick = run(openDoc);
-  document.getElementById('viewAI')?.addEventListener('click', () => show('ai'));
-  document.getElementById('viewChat')?.addEventListener('click', () => { show('chat'); startChat(); });
-  // Expose nav functions so dashboard widgets can call them
+  // Nav buttons are now in the widget grid (gordos-dashboard.js) or topbar.
+  // Expose nav functions so dashboard widgets and topbar buttons can call them.
   window._gordosNav = {
-    doc: run(openDoc),
-    ai: () => show('ai'),
-    chat: () => { show('chat'); startChat(); },
-    dev: run(async () => { show('dev'); await loadDev(); refresher = setInterval(loadDev, 15000); }),
+    doc:   run(openDoc),
+    ai:    () => show('ai'),
+    chat:  () => { show('chat'); startChat(); },
+    dev:   run(async () => { show('dev'); await loadDev(); refresher = setInterval(loadDev, 15000); }),
     users: run(async () => { show('users'); await loadUsers(); }),
   };
-  $('#dev').onclick = run(async () => {
-    show('dev');
-    await loadDev();
-    refresher = setInterval(loadDev, 15000);
-  });
-  $('#manage').onclick = run(async () => { show('users'); await loadUsers(); });
+  // Wire static buttons that may exist (old views, topbar admin buttons)
+  document.getElementById('viewDoc')?.addEventListener('click', run(openDoc));
+  document.getElementById('viewAI')?.addEventListener('click', () => show('ai'));
+  document.getElementById('viewChat')?.addEventListener('click', () => { show('chat'); startChat(); });
+  $('#dev')?.addEventListener('click', run(async () => { show('dev'); await loadDev(); refresher = setInterval(loadDev, 15000); }));
+  $('#manage')?.addEventListener('click', run(async () => { show('users'); await loadUsers(); }));
   document.querySelectorAll('.back').forEach((b) => { b.onclick = () => show('home'); });
   document.querySelectorAll('.signOut').forEach((b) => {
     b.onclick = run(async () => { await api('/api/auth', 'DELETE'); show('login'); });

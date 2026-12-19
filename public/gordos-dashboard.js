@@ -174,12 +174,15 @@
     wrap.dataset.idx = idx;
     wrap.dataset.wid = item.id;
 
-    // Header
+    // Header — only show settings button in edit mode
     const head = mk('div', 'widget-head');
-    const title = mk('div', 'widget-title', item.title || def.title);
-    const cfg = mk('button', 'widget-settings-btn', '✦');
+    const title = mk('div', 'widget-title');
+    title.innerHTML = `<span class="widget-title-icon" aria-hidden="true">${def.icon}</span>${esc(item.title || def.title)}`;
+    const cfg = mk('button', 'widget-settings-btn');
     cfg.type = 'button';
+    cfg.textContent = '⚙';
     cfg.setAttribute('aria-label', 'Widget settings');
+    cfg.title = 'Configure widget';
     cfg.addEventListener('click', e => { e.stopPropagation(); openModal(idx); });
     head.append(title, cfg);
     wrap.append(head);
@@ -393,25 +396,77 @@
   window._gordosDashboardOnProfileUpdate = updateGreeting;
 
   // ── Weather via Open-Meteo (no API key) ────────────────────────────────────
+  // Uses IP geolocation (wtfismyip) as fallback if browser geolocation denied
   async function loadWeather() {
     _weatherDone = true;
     const wrap = document.getElementById('w-weather-wrap');
     if (!wrap) return;
-    if (!navigator.geolocation) { wrap.innerHTML = '<div class="w-weather-loading">Location unavailable.</div>'; return; }
+
+    async function fetchWeatherFor(lat, lon) {
+      const r = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current_weather=true&temperature_unit=celsius`
+      );
+      if (!r.ok) throw new Error('weather');
+      return (await r.json()).current_weather;
+    }
+
+    async function getIPLocation() {
+      // ipapi.co returns JSON with lat/lon, no key needed, 1000 req/day free
+      const r = await fetch('https://ipapi.co/json/');
+      if (!r.ok) throw new Error('ip');
+      const d = await r.json();
+      if (!d.latitude || !d.longitude) throw new Error('ip');
+      return { lat: d.latitude, lon: d.longitude, city: d.city || '' };
+    }
+
+    wrap.innerHTML = '<div class="w-weather-loading">Loading weather…</div>';
+
+    let lat, lon, locationLabel = '';
+
+    // Try browser geolocation first (silent — don't block on permission prompt)
+    if (navigator.geolocation) {
+      try {
+        const pos = await new Promise((res, rej) => {
+          navigator.geolocation.getCurrentPosition(res, rej, { timeout: 4000, maximumAge: 300000 });
+        });
+        lat = pos.coords.latitude;
+        lon = pos.coords.longitude;
+        locationLabel = `${lat.toFixed(1)}°, ${lon.toFixed(1)}°`;
+      } catch {
+        // Geolocation denied or timed out — fall through to IP
+      }
+    }
+
+    // IP fallback
+    if (lat === undefined) {
+      try {
+        const ip = await getIPLocation();
+        lat = ip.lat; lon = ip.lon; locationLabel = ip.city;
+      } catch {
+        wrap.innerHTML = '<div class="w-weather-loading">Weather unavailable.</div>';
+        return;
+      }
+    }
+
     try {
-      const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 6000 }));
-      const { latitude: lat, longitude: lon } = pos.coords;
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current_weather=true`);
-      if (!r.ok) throw new Error();
-      const { current_weather: cw } = await r.json();
-      const ICONS  = {0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',55:'🌧',61:'🌧',63:'🌧',65:'🌧',71:'🌨',73:'🌨',75:'❄️',80:'🌦',81:'🌧',82:'⛈',95:'⛈',99:'⛈'};
-      const DESCS  = {0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Foggy',51:'Drizzle',61:'Rain',71:'Snow',80:'Showers',95:'Storm'};
-      const icon   = ICONS[cw.weathercode] || '🌡';
-      const desc   = DESCS[cw.weathercode] || 'Unknown';
-      const temp   = Math.round(cw.temperature);
-      wrap.innerHTML = `<div class="w-weather-main"><span class="w-weather-icon">${icon}</span><div><div class="w-weather-temp">${temp}°C</div><div class="w-weather-desc">${esc(desc)}</div></div></div><div class="w-weather-loc">📍 ${lat.toFixed(2)}, ${lon.toFixed(2)}</div>`;
+      const cw = await fetchWeatherFor(lat, lon);
+      const ICONS = { 0:'☀️',1:'🌤',2:'⛅',3:'☁️',45:'🌫',48:'🌫',51:'🌦',53:'🌦',55:'🌧',61:'🌧',63:'🌧',65:'🌧',71:'🌨',73:'🌨',75:'❄️',80:'🌦',81:'🌧',82:'⛈',95:'⛈',99:'⛈' };
+      const DESCS = { 0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Overcast',45:'Foggy',51:'Drizzle',61:'Rain',71:'Snow',80:'Showers',95:'Thunderstorm' };
+      const icon = ICONS[cw.weathercode] || '🌡';
+      const desc = DESCS[cw.weathercode] || 'Unknown';
+      const temp = Math.round(cw.temperature);
+      const wind = Math.round(cw.windspeed);
+      wrap.innerHTML = `
+        <div class="w-weather-main">
+          <span class="w-weather-icon">${icon}</span>
+          <div>
+            <div class="w-weather-temp">${temp}°C</div>
+            <div class="w-weather-desc">${esc(desc)}</div>
+          </div>
+        </div>
+        <div class="w-weather-loc">📍 ${esc(locationLabel)} · 💨 ${wind} km/h</div>`;
     } catch {
-      wrap.innerHTML = '<div class="w-weather-loading">Enable location for weather.</div>';
+      wrap.innerHTML = '<div class="w-weather-loading">Weather unavailable.</div>';
     }
   }
 

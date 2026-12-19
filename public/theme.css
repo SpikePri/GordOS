@@ -772,3 +772,29 @@ body[data-view="home"] main { align-items: stretch; justify-content: flex-start;
 @media (prefers-reduced-motion: reduce) {
   .widget, .w-action-btn, .preset-card { transition: none; animation: none; }
 }
+
+/* ===== WIDGET UI SIMPLIFICATION ===== */
+
+/* Widget title: icon + label side by side */
+.widget-title { display: flex; align-items: center; gap: 7px; }
+.widget-title-icon { font-size: 14px; opacity: .7; }
+
+/* Settings gear: only visible in edit mode */
+.widget-settings-btn { opacity: 0; transition: opacity .15s; }
+body.dash-editing .widget-settings-btn,
+.widget:hover .widget-settings-btn { opacity: 1; }
+
+/* Edit button clearer label */
+.dash-edit-btn { gap: 7px; }
+
+/* Edit bar: friendlier instructions */
+.dash-edit-hint b { color: var(--text); }
+
+/* Dev panel: ensure it stays full-width like before */
+#devView { max-width: 100%; }
+body[data-view="dev"] main { align-items: stretch; justify-content: flex-start; padding-top: 108px; }
+
+/* Quick actions: larger tap targets, clearer labels */
+.w-action-btn { min-height: 72px; }
+.w-action-icon { font-size: 26px; }
+.w-action-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
