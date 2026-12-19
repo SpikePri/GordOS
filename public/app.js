@@ -621,9 +621,10 @@
   async function pollChat() {
     const myEmail = $('#who')?.textContent || '';
     try {
-      const since = _chatLastId ? '' : ''; // first load fetches last 50
+      // On first load fetch all recent messages; on subsequent polls only fetch
+      // messages newer than the highest ID we've already rendered.
       const url = _chatLastId
-        ? `/api/chat?since=${encodeURIComponent(new Date(Date.now() - 30000).toISOString())}`
+        ? `/api/chat?after_id=${encodeURIComponent(_chatLastId)}`
         : '/api/chat';
       const r = await fetch(url);
       if (!r.ok) return;

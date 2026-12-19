@@ -7,11 +7,11 @@ export default handler(async (req, res) => {
   const email = await signedInEmail(req);
 
   if (req.method === 'GET') {
-    // ?since=<iso> returns only messages newer than that timestamp
-    const since = req.query?.since || req.url?.split('since=')[1]?.split('&')[0];
+    const params = new URL(req.url || '', 'http://x').searchParams;
+    const afterId = params.get('after_id');
     let path = 'chat_messages?select=id,email,display_name,body,created_at&order=created_at.asc&limit=200';
-    if (since) path += `&created_at=gt.${encodeURIComponent(since)}`;
-    // Also prune old messages (best-effort)
+    if (afterId && /^\d+$/.test(afterId)) path += `&id=gt.${afterId}`;
+    // Prune old messages (best-effort)
     db('chat_messages?created_at=lt.now()-interval%20%271%20day%27', { method: 'DELETE', body: '' }).catch(() => {});
     const rows = await db(path);
     // Count online users (anyone with a usage_event in last 90s)
