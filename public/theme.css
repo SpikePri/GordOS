@@ -503,3 +503,55 @@ body.compact .ai-messages { max-height: 240px; }
   .boot-bar, .typing-indicator span, .skeleton, #cursor-glow, #cursor-dot { animation: none !important; transition: none !important; }
   .toast, .announce-item, .cmd-item { transition: none; }
 }
+
+/* ===== GORDOS UPGRADE PACK 2 ===== */
+
+/* Theme: accent-override actually applies to primary buttons and highlights */
+:root { --accent: var(--accent-override, #6366f1); }
+.btn.primary { background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 70%, #000 30%), var(--accent) 52%, color-mix(in srgb, var(--accent) 80%, #fff 20%)); border-color: color-mix(in srgb, var(--accent) 60%, transparent 40%); }
+.cells i.cur { border-color: var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 50%, transparent); }
+.cells i.cur::after { background: var(--accent); }
+.field:focus-within::before { background: linear-gradient(110deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff 40%), var(--accent)); }
+input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.unread-dot, .notif-count { background: var(--accent); }
+.announce-item.unread { border-left-color: var(--accent); }
+.color-swatch.active { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+
+/* AI view — full-height messages */
+.ai-messages-full { max-height: calc(100dvh - 340px); min-height: 300px; }
+
+/* Group chat view */
+.chat-messages {
+  display: flex; flex-direction: column; gap: 2px;
+  flex: 1; max-height: calc(100dvh - 280px); min-height: 300px;
+  overflow-y: auto; padding: 12px; margin: 12px 0;
+  background: rgba(3,5,17,.55); border: 1px solid var(--line); border-radius: 12px;
+  scroll-behavior: smooth;
+}
+.chat-msg { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; border-radius: 10px; max-width: 88%; animation: fade-in .18s ease both; }
+.chat-msg.mine { align-self: flex-end; background: linear-gradient(120deg, rgba(56,103,207,.3), rgba(141,75,183,.25)); border: 1px solid rgba(151,132,255,.2); }
+.chat-msg.theirs { align-self: flex-start; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); }
+.chat-msg-header { display: flex; align-items: baseline; gap: 8px; }
+.chat-msg-name { font: 700 11px 'DM Mono', monospace; color: var(--accent, #9b8fff); letter-spacing: .04em; }
+.chat-msg.mine .chat-msg-name { color: color-mix(in srgb, var(--accent, #9b8fff) 90%, #fff 10%); }
+.chat-msg-time { font: 500 10px 'DM Mono', monospace; color: #3f3d60; }
+.chat-msg-body { font: 400 13px 'Manrope', sans-serif; color: var(--text); line-height: 1.5; word-break: break-word; }
+.chat-day-sep { align-self: center; font: 600 9px 'DM Mono', monospace; letter-spacing: .18em; color: #3f3d60; padding: 10px 0 4px; text-transform: uppercase; }
+.chat-empty { align-self: center; font: 500 13px 'Manrope', sans-serif; color: #3f3d60; padding: 40px 0; }
+.chat-form { display: flex; gap: 9px; padding: 7px; border: 1px solid rgba(151,132,255,.2); border-radius: 15px; background: rgba(5,7,20,.78); transition: border-color .2s, box-shadow .2s; }
+.chat-form:focus-within { border-color: var(--accent, #9b83ff); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #9b83ff) 20%, transparent); }
+.chat-form input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font: 500 14px 'Manrope', sans-serif; padding: 8px 10px; min-height: 44px; }
+.chat-form input::placeholder { color: #3f3d60; }
+.chat-form button { width: 44px; min-width: 44px; height: 44px; align-self: flex-end; padding: 0; margin: 0; border-radius: 11px; font-size: 18px; }
+.chat-typing { align-self: flex-start; font: 500 11px 'DM Mono', monospace; color: #3f3d60; padding: 4px 10px; letter-spacing: .06em; }
+/* System messages */
+.chat-msg.system { align-self: center; background: none; border: none; padding: 2px 0; }
+.chat-msg.system .chat-msg-body { color: #3f3d60; font-size: 11px; font-family: 'DM Mono', monospace; letter-spacing: .06em; }
+
+/* AI view wide card header */
+.card.wide header { margin-bottom: 14px; }
+
+@media (max-width: 600px) {
+  .ai-messages-full { max-height: calc(100dvh - 300px); min-height: 220px; }
+  .chat-messages { max-height: calc(100dvh - 260px); min-height: 220px; }
+}

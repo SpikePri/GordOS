@@ -1,13 +1,15 @@
 (() => {
   const $ = (s) => document.querySelector(s);
-  const views = ['login', 'home', 'denied', 'users', 'dev', 'doc'];
+  const views = ['login', 'home', 'denied', 'users', 'dev', 'doc', 'ai', 'chat'];
   let pinger, refresher;
   const status = (text = '') => { $('#status').textContent = text; };
   const show = (name) => {
+    if (name !== 'chat') window._gordosChatStop?.();
     document.body.dataset.view = name;
     views.forEach((v) => { $(`#${v}View`).hidden = v !== name; });
     if (name !== 'doc') { $('#docBody').replaceChildren(); clearInterval(pinger); }
     if (name !== 'dev') clearInterval(refresher);
+    if (name !== 'chat') window._gordosChatStop?.();
     status();
   };
   async function api(path, method = 'GET', body) {
@@ -536,6 +538,8 @@
   };
 
   $('#viewDoc').onclick = run(openDoc);
+  document.getElementById('viewAI')?.addEventListener('click', () => show('ai'));
+  document.getElementById('viewChat')?.addEventListener('click', () => { show('chat'); startChat(); });
   $('#dev').onclick = run(async () => {
     show('dev');
     await loadDev();
@@ -559,4 +563,114 @@
       if (e.status !== 401) throw e;
     }
   })();
+
+  // ── Group chat ─────────────────────────────────────────────────────────────
+  let _chatPoller = null;
+  let _chatLastId = null;
+  let _chatLastDay = null;
+
+  function chatEl(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function formatChatTime(iso) {
+    const d = new Date(iso);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function formatChatDay(iso) {
+    const d = new Date(iso);
+    const today = new Date();
+    const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+
+  function appendChatMessages(msgs, myEmail) {
+    const container = document.getElementById('chatMessages');
+    if (!container) return;
+    const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 60;
+    const empty = container.querySelector('.chat-empty');
+    if (empty) empty.remove();
+
+    for (const m of msgs) {
+      const day = new Date(m.created_at).toDateString();
+      if (day !== _chatLastDay) {
+        _chatLastDay = day;
+        const sep = chatEl('div', 'chat-day-sep', formatChatDay(m.created_at));
+        container.appendChild(sep);
+      }
+      const isMine = m.email === myEmail;
+      const wrap = chatEl('div', `chat-msg ${isMine ? 'mine' : 'theirs'}`);
+      const header = chatEl('div', 'chat-msg-header');
+      const name = chatEl('span', 'chat-msg-name', m.display_name || m.email.split('@')[0]);
+      const time = chatEl('span', 'chat-msg-time', formatChatTime(m.created_at));
+      header.append(name, time);
+      const body = chatEl('div', 'chat-msg-body', m.body);
+      wrap.append(header, body);
+      container.appendChild(wrap);
+      _chatLastId = m.id;
+    }
+    if (wasAtBottom) container.scrollTop = container.scrollHeight;
+  }
+
+  async function pollChat() {
+    const myEmail = $('#who')?.textContent || '';
+    try {
+      const since = _chatLastId ? '' : ''; // first load fetches last 50
+      const url = _chatLastId
+        ? `/api/chat?since=${encodeURIComponent(new Date(Date.now() - 30000).toISOString())}`
+        : '/api/chat';
+      const r = await fetch(url);
+      if (!r.ok) return;
+      const { messages, online } = await r.json();
+      const countEl = document.getElementById('chatOnlineCount');
+      if (countEl) countEl.textContent = online ?? '–';
+      if (messages?.length) appendChatMessages(messages, myEmail);
+    } catch { /* non-critical */ }
+  }
+
+  function startChat() {
+    const container = document.getElementById('chatMessages');
+    if (container) {
+      container.replaceChildren(chatEl('div', 'chat-empty', 'Loading messages…'));
+    }
+    _chatLastId = null;
+    _chatLastDay = null;
+    clearInterval(_chatPoller);
+    pollChat();
+    _chatPoller = setInterval(pollChat, 3000);
+  }
+
+  // Stop polling when leaving chat view
+  const _origShow = show;
+  // Wrap show to stop chat poller when navigating away
+  window._gordosChatStop = () => { clearInterval(_chatPoller); _chatPoller = null; };
+
+  document.getElementById('chatForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('chatInput');
+    const body = input?.value.trim();
+    if (!body) return;
+    const btn = document.getElementById('chatForm')?.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    input.value = '';
+    try {
+      const displayName = window._gordosDisplayName || '';
+      await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body, display_name: displayName }),
+      });
+      await pollChat();
+    } catch { /* non-critical */ } finally {
+      if (btn) btn.disabled = false;
+      input.focus();
+    }
+  });
+
 })();

@@ -479,7 +479,8 @@
   const COMMANDS = [
     { icon:'⌂', label:'Go home',           desc:'Back to main screen',          section:'Navigate', action:() => { const b = $('[data-view="doc"] .back, [data-view="dev"] .back, [data-view="users"] .back'); b?.click(); }},
     { icon:'▤', label:'Open document',     desc:'View your private document',    section:'Navigate', action:() => document.getElementById('viewDoc')?.click() },
-    { icon:'◎', label:'Focus AI chat',     desc:'Jump to the AI assistant',      section:'Navigate', action:() => document.getElementById('aiInput')?.focus() },
+    { icon:'◎', label:'AI assistant',      desc:'Chat with the AI, attach files', section:'Navigate', action:() => document.getElementById('viewAI')?.click() },
+    { icon:'◬', label:'Group chat',        desc:'Message everyone online',        section:'Navigate', action:() => document.getElementById('viewChat')?.click() },
     { icon:'＋', label:'New AI chat',       desc:'Clear visible conversation',    section:'AI',       action:() => document.getElementById('aiNewChat')?.click() },
     { icon:'◉', label:'Attach file',       desc:'Attach a file to AI chat',      section:'AI',       action:() => document.getElementById('aiFileInput')?.click() },
     { icon:'🔔', label:'Notifications',    desc:'Open notification panel',       section:'View',     action:() => document.getElementById('notifBell')?.click() },

@@ -139,13 +139,16 @@
         <span class="action-copy"><b>Open document</b><small>View your private document</small></span>
         <span class="btn-arrow" aria-hidden="true">↗</span>
       </button>
-      <section class="ai-card" aria-labelledby="aiTitle">
-        <div class="ai-card-head"><div><span class="eyebrow"><i></i> GORDOS INTELLIGENCE</span><h2 id="aiTitle">AI assistant</h2></div><div style="display:flex;align-items:center;gap:10px;"><button class="ai-new-chat" id="aiNewChat" type="button" aria-label="New conversation">+ NEW CHAT</button><span class="ai-online"><i></i> ONLINE</span></div></div>
-        <p class="ai-intro">Ask questions or get help with GordOS.</p>
-        <div id="aiMessages" class="ai-messages" aria-live="polite"><div class="ai-message assistant">Hey! I'm the GordOS assistant. What can I help you with?</div></div>
-        <div id="aiAttachments" class="ai-attachments" aria-live="polite"></div><form id="aiForm" class="ai-form" enctype="multipart/form-data"><input id="aiFileInput" type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.xml,.yaml,.yml,.log,.xlsx,.pptx,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><button id="aiAttach" class="btn secondary ai-attach" type="button" aria-label="Attach files">＋</button><label class="sr-only" for="aiInput">Message the AI assistant</label><textarea id="aiInput" rows="2" maxlength="2000" placeholder="Ask me anything…"></textarea><button class="btn primary" type="submit" aria-label="Send message">↑</button></form>
-        <p class="ai-note">Don't share passwords or verification codes.</p>
-      </section>
+      <button id="viewAI" class="btn secondary action-card" style="margin-top:8px;">
+        <span class="action-icon" aria-hidden="true">◎</span>
+        <span class="action-copy"><b>AI assistant</b><small>Ask questions, analyse files</small></span>
+        <span class="btn-arrow" aria-hidden="true">↗</span>
+      </button>
+      <button id="viewChat" class="btn secondary action-card" style="margin-top:8px;">
+        <span class="action-icon" aria-hidden="true">◬</span>
+        <span class="action-copy"><b>Group chat</b><small>Message everyone online</small></span>
+        <span class="btn-arrow" aria-hidden="true">↗</span>
+      </button>
       <div class="admin-actions">
         <button id="dev" class="btn secondary" hidden>◫ &nbsp; Developer dashboard</button>
         <button id="manage" class="btn secondary" hidden>＋ &nbsp; Manage access</button>
@@ -165,6 +168,44 @@
         <span><i></i> SESSION ACTIVE</span>
         <span>GORDOS PRIVATE NETWORK</span>
       </div>
+    </section>
+
+    <!-- AI view -->
+    <section id="aiView" class="card wide" hidden>
+      <header>
+        <div><span class="eyebrow"><i></i> GORDOS INTELLIGENCE</span><h2>AI assistant</h2></div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="ai-new-chat" id="aiNewChat" type="button" aria-label="New conversation">+ NEW CHAT</button>
+          <span class="ai-online"><i></i> ONLINE</span>
+        </div>
+        <button class="btn secondary back">← Back</button>
+      </header>
+      <p class="ai-intro" style="margin:10px 0 4px;">Ask anything, attach files, get help with GordOS.</p>
+      <div id="aiMessages" class="ai-messages ai-messages-full" aria-live="polite"><div class="ai-message assistant">Hey! I'm the GordOS assistant. What can I help you with?</div></div>
+      <div id="aiAttachments" class="ai-attachments" aria-live="polite"></div>
+      <form id="aiForm" class="ai-form" enctype="multipart/form-data">
+        <input id="aiFileInput" type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.xml,.yaml,.yml,.log,.xlsx,.pptx,.png,.jpg,.jpeg,.webp,.gif" multiple hidden>
+        <button id="aiAttach" class="btn secondary ai-attach" type="button" aria-label="Attach files">＋</button>
+        <label class="sr-only" for="aiInput">Message the AI assistant</label>
+        <textarea id="aiInput" rows="2" maxlength="2000" placeholder="Ask me anything…"></textarea>
+        <button class="btn primary" type="submit" aria-label="Send message">↑</button>
+      </form>
+      <p class="ai-note">Don't share passwords or verification codes.</p>
+    </section>
+
+    <!-- Group chat view -->
+    <section id="chatView" class="card wide" hidden>
+      <header>
+        <div><span class="eyebrow"><i></i> LIVE CHANNEL</span><h2>Group chat</h2></div>
+        <span id="chatOnlinePill" class="online-pill" style="font-size:10px;"><i></i><span id="chatOnlineCount">–</span>&nbsp;online</span>
+        <button class="btn secondary back">← Back</button>
+      </header>
+      <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+      <form id="chatForm" class="chat-form">
+        <label class="sr-only" for="chatInput">Message everyone</label>
+        <input id="chatInput" type="text" maxlength="500" placeholder="Message everyone…" autocomplete="off">
+        <button class="btn primary" type="submit" aria-label="Send">↑</button>
+      </form>
     </section>
 
     <section id="deniedView" class="card utility-card" hidden>
