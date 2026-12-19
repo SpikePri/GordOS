@@ -13,6 +13,21 @@
   <link rel="stylesheet" href="theme.css">
 </head>
 <body>
+  <!-- Boot screen -->
+  <div id="bootScreen" aria-hidden="true">
+    <div class="boot-logo">GORD<span>OS</span></div>
+    <div class="boot-tagline">PRIVATE NETWORK · SECURE ENVIRONMENT</div>
+    <div class="boot-bar-wrap"><div class="boot-bar"></div></div>
+    <div class="boot-label">INITIALIZING</div>
+  </div>
+
+  <!-- Custom cursor -->
+  <div id="cursor-glow" aria-hidden="true"></div>
+  <div id="cursor-dot" aria-hidden="true"></div>
+
+  <!-- Toast container -->
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
   <div class="ambient ambient-one" aria-hidden="true"></div>
   <div class="ambient ambient-two" aria-hidden="true"></div>
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -26,6 +41,10 @@
         <span class="brand-name">GORD<span>OS</span><small>PRIVATE NETWORK</small></span>
       </a>
       <span class="topline-status"><i></i> PRIVATE ENVIRONMENT</span>
+      <div class="topline-actions">
+        <button id="notifBell" class="notif-bell-btn" aria-label="Notifications" title="Notifications (N)">🔔<span id="notifCount" class="notif-count" hidden></span></button>
+        <button id="profileBtn" class="notif-bell-btn" aria-label="Profile &amp; settings" title="Profile (P)" style="font-size:20px;">◈</button>
+      </div>
     </div>
 
     <section id="loginView" class="card login-card">
@@ -102,6 +121,17 @@
         <span class="secure-label">SECURE SESSION</span>
       </div>
       <h1>Welcome<br><span>back.</span></h1>
+      <!-- Command center strip -->
+      <div id="cmdCenter" class="cmd-center">
+        <div class="cmd-center-left">
+          <div id="clockDisplay" class="cmd-center-clock">00:00:00</div>
+          <div id="dateDisplay" class="cmd-center-date"></div>
+        </div>
+        <div class="cmd-center-right">
+          <div id="greetingDisplay" class="cmd-center-greeting"></div>
+          <div><span id="onlinePill" class="online-pill"><i></i><span id="onlineCount">–</span>&nbsp;ONLINE</span></div>
+        </div>
+      </div>
       <p id="who" class="muted"></p>
       <div class="workspace-label">YOUR WORKSPACE</div>
       <button id="viewDoc" class="btn primary action-card">
@@ -110,7 +140,7 @@
         <span class="btn-arrow" aria-hidden="true">↗</span>
       </button>
       <section class="ai-card" aria-labelledby="aiTitle">
-        <div class="ai-card-head"><div><span class="eyebrow"><i></i> GORDOS INTELLIGENCE</span><h2 id="aiTitle">AI assistant</h2></div><span class="ai-online"><i></i> ONLINE</span></div>
+        <div class="ai-card-head"><div><span class="eyebrow"><i></i> GORDOS INTELLIGENCE</span><h2 id="aiTitle">AI assistant</h2></div><div style="display:flex;align-items:center;gap:10px;"><button class="ai-new-chat" id="aiNewChat" type="button" aria-label="New conversation">+ NEW CHAT</button><span class="ai-online"><i></i> ONLINE</span></div></div>
         <p class="ai-intro">Ask questions or get help with GordOS.</p>
         <div id="aiMessages" class="ai-messages" aria-live="polite"><div class="ai-message assistant">Hey! I'm the GordOS assistant. What can I help you with?</div></div>
         <div id="aiAttachments" class="ai-attachments" aria-live="polite"></div><form id="aiForm" class="ai-form" enctype="multipart/form-data"><input id="aiFileInput" type="file" accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.xml,.yaml,.yml,.log,.xlsx,.pptx,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><button id="aiAttach" class="btn secondary ai-attach" type="button" aria-label="Attach files">＋</button><label class="sr-only" for="aiInput">Message the AI assistant</label><textarea id="aiInput" rows="2" maxlength="2000" placeholder="Ask me anything…"></textarea><button class="btn primary" type="submit" aria-label="Send message">↑</button></form>
@@ -120,6 +150,16 @@
         <button id="dev" class="btn secondary" hidden>◫ &nbsp; Developer dashboard</button>
         <button id="manage" class="btn secondary" hidden>＋ &nbsp; Manage access</button>
       </div>
+      <!-- Announcements panel -->
+      <section class="announcements-panel" aria-labelledby="announcePanelTitle">
+        <div class="announcements-head">
+          <h3 id="announcePanelTitle">Announcements</h3>
+          <span id="announceBadge" class="announce-badge" hidden></span>
+        </div>
+        <div id="announceList" class="announce-list">
+          <div class="announce-empty">Loading…</div>
+        </div>
+      </section>
       <button class="btn signout signOut">Sign out of session <span aria-hidden="true">↗</span></button>
       <div class="card-foot">
         <span><i></i> SESSION ACTIVE</span>
@@ -162,6 +202,24 @@
       <div id="people" class="people"></div>
       <h3>Recent activity</h3>
       <ul id="recent" class="recent"></ul>
+
+      <h3>Announcements</h3>
+      <div class="admin-announce-form">
+        <input id="newAnnounceTitle" type="text" maxlength="80" placeholder="Announcement title…" autocomplete="off">
+        <textarea id="newAnnounceBody" rows="3" maxlength="500" placeholder="Announcement body…"></textarea>
+        <div class="pin-row">
+          <label><input type="checkbox" id="newAnnouncePinned"> Pin this</label>
+          <input id="newAnnounceExpires" type="datetime-local" title="Expires at (optional — leave blank for no expiry)">
+          <button class="btn primary" id="postAnnounce" type="button" style="width:auto;min-height:40px;padding:0 16px;margin:0;"><span>Post</span></button>
+        </div>
+      </div>
+      <div id="adminAnnounceList" class="admin-announce-list"></div>
+
+      <h3 style="margin-top:22px;">User search</h3>
+      <div class="admin-search-wrap">
+        <span aria-hidden="true">⌕</span>
+        <input id="userSearch" type="text" placeholder="Filter users by email…" aria-label="Search users" autocomplete="off">
+      </div>
     </section>
 
     <section id="docView" class="card doc" hidden>
@@ -171,11 +229,83 @@
 
     <p id="status" role="status" aria-live="polite"></p>
     <footer class="site-footer"><span>GORDOS <b>·</b> PRIVATE NETWORK</span><span>BUILT FOR A SMALLER CIRCLE.</span></footer>
+
+    <!-- Notification drawer -->
+    <div id="notifDrawer" hidden role="dialog" aria-label="Notifications" aria-modal="true">
+      <div class="drawer-header">
+        <h3>Notifications</h3>
+        <button class="drawer-action-btn" id="markAllRead">Mark all read</button>
+      </div>
+      <div id="notifList" class="notif-list"><div class="notif-empty">Nothing here yet.</div></div>
+    </div>
+
+    <!-- Profile drawer -->
+    <div id="profileDrawer" hidden role="dialog" aria-label="Profile &amp; settings" aria-modal="true">
+      <div class="profile-head">
+        <div id="profileAvatar" class="avatar-ring">◈</div>
+        <div class="profile-info">
+          <div id="profileDisplayName" class="profile-name">—</div>
+          <div id="profileEmail" class="profile-email-line"></div>
+          <div id="profileStatusDisplay" class="profile-status-line"></div>
+        </div>
+      </div>
+      <div class="profile-body">
+        <div class="pfield">
+          <div class="pfield-label">DISPLAY NAME</div>
+          <input id="profileNameInput" type="text" maxlength="32" placeholder="Your name…" autocomplete="off">
+        </div>
+        <div class="pfield">
+          <div class="pfield-label">STATUS MESSAGE</div>
+          <input id="profileStatusInput" type="text" maxlength="80" placeholder="What are you up to?">
+        </div>
+        <div class="pfield">
+          <div class="pfield-label">ACCENT COLOR</div>
+          <div class="color-swatches" id="colorSwatches"></div>
+        </div>
+        <div class="pfield">
+          <div class="pfield-label">LAYOUT</div>
+          <div class="layout-toggle">
+            <button class="layout-btn active" id="layoutComfort" type="button">Comfortable</button>
+            <button class="layout-btn" id="layoutCompact" type="button">Compact</button>
+          </div>
+        </div>
+        <button class="btn primary" id="saveProfile" type="button" style="margin-top:4px;"><span>Save profile</span></button>
+        <button class="btn signout signOut" id="profileSignOut" type="button">Sign out ↗</button>
+      </div>
+    </div>
+
+    <!-- Command palette (Ctrl+K) -->
+    <div id="cmdPalette" hidden role="dialog" aria-label="Command palette" aria-modal="true">
+      <div class="cmd-box">
+        <div class="cmd-search">
+          <span class="cmd-search-icon" aria-hidden="true">⌕</span>
+          <input id="cmdInput" type="text" placeholder="Type a command or search…" autocomplete="off" spellcheck="false" aria-label="Command search">
+          <span class="cmd-kbd">ESC</span>
+        </div>
+        <div id="cmdResults" class="cmd-results" role="listbox" aria-label="Commands"></div>
+        <div class="cmd-footer">
+          <span class="cmd-footer-hint"><span class="cmd-kbd">↑↓</span> navigate</span>
+          <span class="cmd-footer-hint"><span class="cmd-kbd">↵</span> select</span>
+          <span class="cmd-footer-hint"><span class="cmd-kbd">ESC</span> close</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Easter egg -->
+    <div id="easterEgg" hidden aria-hidden="true">
+      <div class="egg-content">
+        <span class="egg-emoji">🎮</span>
+        <div class="egg-title">KONAMI UNLOCKED</div>
+        <div class="egg-sub">You found the secret. Welcome to the inner circle.</div>
+        <button class="btn secondary egg-close" id="closeEgg" type="button">Close</button>
+      </div>
+    </div>
   </main>
 
   <script src="scene.js"></script>
   <script src="stars.js"></script>
   <script src="typing.js"></script>
   <script src="app.js"></script>
+  <script src="gordos-features.js"></script>
 </body>
 </html>
