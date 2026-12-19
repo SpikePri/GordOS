@@ -363,22 +363,34 @@
           library: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
           worker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
         },
+        {
+          library: 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js',
+          worker: 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+        },
       ];
       let pdfjs = window.pdfjsLib;
-      let workerUrl = '';
+      let workerUrl = window.__gordosPdfWorkerSrc || '';
       if (!pdfjs) {
-        let lastError;
+        const failures = [];
         for (const source of pdfSources) {
           try {
             await loadClassicScript(source.library);
             pdfjs = window.pdfjsLib;
-            if (pdfjs) { workerUrl = source.worker; break; }
-          } catch (error) { lastError = error; }
+            if (pdfjs?.getDocument) {
+              workerUrl = source.worker;
+              window.__gordosPdfWorkerSrc = workerUrl;
+              break;
+            }
+            failures.push('Library loaded but did not expose pdfjsLib');
+          } catch (error) {
+            failures.push(error?.message || 'Network request failed');
+          }
         }
-        if (!pdfjs) throw new Error('PDF reader could not load. Check your connection and try again.');
-      } else {
-        workerUrl = pdfSources[0].worker;
+        if (!pdfjs?.getDocument) {
+          throw new Error('Could not load the PDF reader from any available source. Check your connection, disable script-blocking extensions for this site, and try again.');
+        }
       }
+      if (!workerUrl) workerUrl = pdfSources[0].worker;
       pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
       const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
       let text = '';
